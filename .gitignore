@@ -1,0 +1,47 @@
+# Dependências
+node_modules/
+.pnp
+.pnp.*
+
+# Build
+.next/
+out/
+build/
+dist/
+next-env.d.ts
+
+# Segredos — SECURITY-12: nenhum segredo no repositório
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Testes
+coverage/
+test-results/
+playwright-report/
+blob-report/
+.playwright/
+
+# Cadeia de suprimentos — SBOM é versionado junto à release, não ao código
+sbom.json
+
+# Ferramentas
+.vercel/
+*.tsbuildinfo
+.eslintcache
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Editor
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Configurações locais do assistente
+.claude/settings.local.json
+
+# Cópias de segurança geradas durante mudanças de escopo
+*.backup.*

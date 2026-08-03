@@ -1,0 +1,134 @@
+@import 'tailwindcss';
+
+/* =============================================================================
+   Tokens de design — Escola de Vôlei UP
+   =============================================================================
+   Identidade fornecida pelo cliente:
+     primária   #102544  azul-marinho
+     secundária #FD6B5E  coral
+
+   ⚠️ CONTRASTE (NFR-48, alvo AA)
+
+     marinho sobre branco ....... 15,6:1  ✅
+     coral   sobre marinho .......  5,5:1  ✅
+     marinho sobre coral .........  5,5:1  ✅
+     coral   sobre branco ........  2,8:1  ❌ REPROVA
+     branco  sobre coral .........  2,8:1  ❌ REPROVA
+
+   Consequência prática: botão coral leva texto MARINHO, nunca branco.
+   O par `--color-accent` / `--color-on-accent` existe para tornar o erro
+   difícil de cometer — use sempre os dois juntos.
+   ============================================================================= */
+
+@theme {
+  /* ---- Marca ---- */
+  --color-brand-50: #eef2f8;
+  --color-brand-100: #d5deed;
+  --color-brand-200: #aabcd9;
+  --color-brand-300: #7793bf;
+  --color-brand-400: #4a6a9e;
+  --color-brand-500: #2a4776;
+  --color-brand-600: #1a3358;
+  --color-brand-700: #102544; /* primária da marca */
+  --color-brand-800: #0b1a31;
+  --color-brand-900: #06101f;
+
+  --color-accent-50: #fff1ef;
+  --color-accent-100: #ffdedb;
+  --color-accent-200: #ffc0ba;
+  --color-accent-300: #fe9a90;
+  --color-accent-400: #fd6b5e; /* secundária da marca */
+  --color-accent-500: #ef4a3b;
+  --color-accent-600: #d13527;
+  --color-accent-700: #ad2a1e;
+  --color-accent-800: #8b241b;
+  --color-accent-900: #6b1d16;
+
+  /* ---- Papéis semânticos ----
+     Sempre usar em par: fundo + sua cor de texto correspondente. */
+  --color-primary: var(--color-brand-700);
+  --color-on-primary: #ffffff; /* 15,6:1 ✅ */
+
+  --color-accent: var(--color-accent-400);
+  --color-on-accent: var(--color-brand-700); /* 5,5:1 ✅ — NUNCA branco */
+
+  --color-surface: #ffffff;
+  --color-on-surface: var(--color-brand-800); /* 17,4:1 ✅ */
+  --color-surface-muted: var(--color-brand-50);
+  --color-on-surface-muted: var(--color-brand-600);
+
+  --color-border: var(--color-brand-100);
+  --color-border-strong: var(--color-brand-200);
+
+  /* Estados. O coral é reservado à marca; erro usa vermelho próprio,
+     para que "destaque" e "algo deu errado" não se confundam. */
+  --color-danger: #b3261e;
+  --color-on-danger: #ffffff;
+  --color-success: #1b5e20;
+  --color-on-success: #ffffff;
+
+  /* U3 — "faltam R$ 50,00" não é erro nem sucesso: é pendência.
+     Âmbar escuro, 6,4:1 sobre branco. O âmbar claro habitual reprova em
+     contraste e some sob o sol da quadra, que é onde esta tela é lida. */
+  --color-warning: #8a5000;
+  --color-on-warning: #ffffff;
+
+  /* ---- Tipografia ----
+     Fonte institucional ainda não definida (pendência I-05).
+     Pilha de sistema: zero requisição de rede, excelente legibilidade em
+     tela pequena e boa renderização sob luz forte — o contexto real de uso. */
+  --font-sans:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    'Noto Sans', sans-serif;
+
+  /* ---- Alvo de toque (NFR-47) ---- */
+  --spacing-touch: 2.75rem; /* 44px */
+}
+
+/* =============================================================================
+   Base
+   ============================================================================= */
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
+    font-family: var(--font-sans);
+    /* Evita rolagem horizontal em telas estreitas. */
+    overflow-x: hidden;
+  }
+
+  /* Foco sempre visível. O dono opera com o polegar; o professor pode usar
+     teclado. Remover o anel de foco quebraria o NFR-48. */
+  :focus-visible {
+    outline: 3px solid var(--color-accent-500);
+    outline-offset: 2px;
+  }
+
+  /* Todo elemento interativo respeita o alvo mínimo de toque. */
+  button,
+  a[role='button'],
+  input[type='submit'],
+  input[type='button'] {
+    min-height: var(--spacing-touch);
+  }
+
+  input,
+  select,
+  textarea {
+    min-height: var(--spacing-touch);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

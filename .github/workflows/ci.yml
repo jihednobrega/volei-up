@@ -1,0 +1,75 @@
+name: Integração Contínua
+
+# Portão de qualidade — NFR-40, NFR-24.
+# Falha em qualquer verificação bloqueia a integração.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Cancela execuções antigas do mesmo ramo: economiza minutos e evita
+# resultado de commit já superado.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verificações
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      # ⚠️ SECURITY-10: ações fixadas por identificador imutável, nunca por
+      # etiqueta móvel. Uma etiqueta pode ser reapontada para código
+      # diferente sem que ninguém perceba.
+      - name: Obter código
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Preparar pnpm
+        uses: pnpm/action-setup@fe02b34f77f8bc703788d5817da081398fad5dd2 # v4.0.0
+
+      - name: Preparar Node
+        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      - name: Instalar dependências
+        # `--frozen-lockfile` recusa qualquer divergência com o arquivo de
+        # bloqueio: sem isso, uma dependência poderia mudar silenciosamente
+        # entre a máquina do desenvolvedor e a produção.
+        run: pnpm install --frozen-lockfile
+
+      - name: Gerar cliente Prisma
+        run: pnpm db:generate
+
+      - name: Análise estática
+        run: pnpm lint
+
+      - name: Verificação de tipos
+        run: pnpm typecheck
+
+      - name: Testes unitários e de propriedade
+        # A semente de falha é registrada pela configuração do fast-check
+        # (PBT-08), permitindo reproduzir o cenário exato.
+        run: pnpm test:coverage
+
+      - name: Auditoria de dependências
+        # SECURITY-10: falha em severidade alta ou crítica.
+        run: pnpm audit:deps
+
+      - name: Gerar SBOM
+        # SECURITY-10: inventário de software para a implantação.
+        run: pnpm sbom
+
+      - name: Publicar SBOM
+        uses: actions/upload-artifact@6f51ac03b9356f520e9adb1b1b7802705f340c2b # v4.5.0
+        with:
+          name: sbom
+          path: sbom.json
+          retention-days: 90

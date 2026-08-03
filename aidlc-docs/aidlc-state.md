@@ -1,0 +1,228 @@
+# AI-DLC State Tracking
+
+## Project Information
+
+- **Project Name**: Sistema de Gestão da Escola de Vôlei UP
+- **Project Type**: Greenfield
+- **Start Date**: 2026-07-31T19:04:51Z
+- **Current Stage**: CONSTRUCTION - Build and Test completed, pending approval. Next: OPERATIONS
+- **U3**: ✅ **COMPLETE** — Functional Design and Code Generation approved 2026-08-01
+- **U4**: ✅ Functional Design approved · Code Generation executed, pending approval
+- **ALL FOUR UNITS WRITTEN** — 43 of 47 U4 plan items done; the 4 remaining need a provisioned database
+- **Verification** (2026-08-03): typecheck, 582 tests and lint green; domain coverage 100%; global coverage 37.3% against a 70% target. Gaps recorded in `docs/divida-tecnica.md` (DT-01 to DT-04)
+- **U1**: ✅ **COMPLETE** — all design stages and Code Generation approved
+- **U2**: ✅ **COMPLETE** — Functional Design and Code Generation approved 2026-08-01
+- **INCEPTION PHASE**: ✅ **COMPLETE** — all seven stages resolved
+
+## Units of Work
+
+| Unit | Name | Stories | Critical | Components | Milestone | Production |
+| ---- | ---- | ------: | -------: | ---------- | --------- | ---------- |
+| U1 | Fundação e acesso | 5 | 2 | C-01, C-02, C-03, C-04 | Week 2 | Homologation only |
+| U2 | Cadastros e aula do dia | 8 | 6 | C-05, C-06, C-07, C-08 | Week 4 | ✅ First release |
+| U3 | Financeiro | 4 | 1 | C-09, C-10 | Week 6 | ✅ **Cut-off date** |
+| U4 | Cobrança e relatórios | 3 | 3 | C-11, C-12 | Week 8 | ✅ Final delivery |
+
+**Sequence**: U1 → U2 → U3 → U4, strictly sequential. No parallelism.
+**Cut-off date (INV-07)**: to be recorded here when U3 reaches production.
+
+## Execution Plan Summary
+
+- **Remaining stages with approval gates**: 14
+- **Stages to Execute**: Application Design, Units Generation, Functional Design (4x, one per
+  unit), NFR Requirements (1x, unit 1 only), NFR Design (1x, unit 1 only), Infrastructure
+  Design (1x, unit 1 only), Code Generation (4x, one per unit), Build and Test (1x)
+- **Stages to Skip**: Reverse Engineering (greenfield); NFR Requirements, NFR Design and
+  Infrastructure Design on units 2, 3 and 4 (single application, single stack, single
+  deployment model — repeating them would produce redundant artifacts)
+- **Planned units**: U1 Fundação e acesso · U2 Cadastros e aula do dia · U3 Financeiro ·
+  U4 Cobrança e relatórios — aligned with the four commercial milestones
+- **Risk level**: Medium
+
+## Workspace State
+
+- **Existing Code**: No
+- **Programming Languages**: None detected
+- **Build System**: None detected
+- **Project Structure**: Empty (documentation and agent tooling only)
+- **Reverse Engineering Needed**: No
+- **Workspace Root**: `c:\Users\Jihed\Documents\dev\Portfolio\up`
+
+**Note**: The `.claude/` directory contains agent skills and subagent definitions (including
+`.py` helper scripts). This is tooling for the coding assistant, not application code, and is
+excluded from the brownfield assessment.
+
+## Input Documents
+
+Provided by the user before workflow start:
+
+- `docs/vision.md` — Vision document (what to build and why)
+- `docs/tech-env.md` — Technical Environment (tools, constraints, domain invariants)
+- `docs/proposta-comercial.md` — Commercial proposal (scope contracted with the client)
+
+## Code Location Rules
+
+- **Application Code**: Workspace root (NEVER in aidlc-docs/)
+- **Documentation**: aidlc-docs/ only
+- **Structure patterns**: See code-generation.md Critical Rules
+
+## Extension Configuration
+
+| Extension | Enabled | Mode | Decided At |
+| --------- | ------- | ---- | ---------- |
+| security/baseline | **Yes** | Full — all SECURITY rules blocking | Requirements Analysis |
+| testing/property-based | **Yes** | **Partial** — only PBT-02, PBT-03, PBT-07, PBT-08, PBT-09 enforced; remaining rules advisory | Requirements Analysis |
+| resiliency/baseline | No | — | Requirements Analysis |
+
+Rule files loaded for enabled extensions: `security-baseline.md`, `property-based-testing.md`.
+`resiliency-baseline.md` deliberately not loaded (opted out).
+
+## Stage Progress
+
+### INCEPTION PHASE
+
+| Stage | Status | Notes |
+| ----- | ------ | ----- |
+| Workspace Detection | ✅ Completed | Greenfield. Reverse Engineering skipped |
+| Reverse Engineering | ⏭️ Skipped | Not applicable — greenfield project |
+| Requirements Analysis | ✅ Completed | Comprehensive depth. 51 functional + 26 non-functional requirements. 2 contradictions and 3 ambiguities detected and resolved |
+| User Stories | ✅ Completed | 20 stories, 3 personas. Full coverage of RF-01 to RF-51. All 7 invariants expressed as acceptance criteria. **Approved** |
+| Workflow Planning | ✅ Completed | Risk Medium. 14 remaining gates. Units aligned with commercial milestones. **Approved** |
+| Application Design | ✅ Completed | 12 components, 75 methods (31 pure), 4 critical flows, no circular dependency. **Approved** |
+| Units Generation | ✅ Completed | 4 units, 20/20 stories allocated, RF-01 to RF-51 covered, no circular dependency between units. **Approved** |
+
+### CONSTRUCTION PHASE
+
+| Stage | Status | Execution |
+| ----- | ------ | --------- |
+| Functional Design | ✅ **COMPLETE** — U1, U2, U3, U4 all approved | EXECUTE — once per unit (4x). U1: 45 rules. U2: 48 rules (RN-56 to RN-103), 12 properties |
+| NFR Requirements | ✅ Completed (pending approval) | EXECUTE — unit 1 only. 52 NFRs. **SECURITY-10 and PBT-09 resolved.** Stack: Neon + Prisma + fast-check |
+| NFR Design | ✅ Completed (pending approval) | EXECUTE — unit 1 only. 17 patterns, 7 logical components. **SECURITY-11 resolved.** Only SECURITY-14 remains |
+| Infrastructure Design | ✅ Completed (pending approval) | EXECUTE — unit 1 only. 3 environments, ~US$ 45/mo. **SECURITY-14 resolved — zero open security findings** |
+| Code Generation | 🔄 U1 ✅ · U2 ✅ · U3 ✅ · U4 completed (pending approval) | EXECUTE — once per unit (4x). U1: 17 steps, ~60 files, 130 tests, 43 properties. U2: 14 steps, ~35 files, 127 examples, 32 properties. U3: 16 steps, ~25 files, 459 tests total in the suite |
+| Build and Test | ✅ Completed (pending approval) | Build **succeeded** after fixing an edge-runtime failure found on the first `next build`. 582 unit tests, typecheck and lint green. Integration, e2e and performance specified but **not executed** — require a provisioned database (DT-04) |
+
+### OPERATIONS PHASE
+
+| Stage | Status |
+| ----- | ------ |
+| Operations | ⏳ Pending (placeholder) |
+
+
+
+
+---
+
+# CYCLE 2 — UI/UX Redesign
+
+- **Started**: 2026-08-03
+- **Project Type**: **Brownfield** — supersedes the `Existing Code: No` recorded under Workspace State,
+  which reflects the original greenfield detection of 2026-07-31 and is now stale. The workspace holds
+  a complete application: Next.js 15, React 19, Tailwind v4, 21 application components, 14 routes.
+- **Current Stage**: INCEPTION — Requirements Analysis completed, pending approval
+- **Trigger**: user request for an advanced, professional layout with an explicit anti-AI-pattern filter
+
+## Cycle 2 Input Documents
+
+- `aidlc-docs/inception/ui-ux-audit/audit-report.md` — full audit by the `ui-ux-designer` agent:
+  8 axes of diagnosis, the anti-AI filter, a proposed design direction, and a 28-item plan in 4 phases
+- `aidlc-docs/inception/requirements/requirement-verification-questions-ui-ux.md` — round 1, 9 questions
+- `aidlc-docs/inception/requirements/requirement-verification-questions-ui-ux-round2.md` — round 2, 4 questions
+
+## Cycle 2 Artifact Naming
+
+The canonical stage filenames (`requirements.md`, `requirement-verification-questions.md`) already hold
+cycle 1 artifacts. Cycle 2 uses `-ui-ux` / `-ui-ux-redesign` suffixes so that no cycle 1 artifact is
+overwritten. Same convention applies to later stages of this cycle.
+
+## Cycle 2 Extension Configuration
+
+| Extension | Enabled | Mode | Decided At |
+| --------- | ------- | ---- | ---------- |
+| security/baseline | **Yes** | Applicable rules blocking; the rest marked N/A with per-stage rationale | Requirements Analysis (cycle 2) |
+| testing/property-based | **No** | Skipped for this cycle. **No existing property test is removed** — the 43+32 domain properties of U1–U4 stay green and mandatory (RNF-UI-15) | Requirements Analysis (cycle 2) |
+| resiliency/baseline | No | — | Requirements Analysis (cycle 2) |
+
+Applies to cycle 2 only. The cycle 1 configuration above remains unchanged for units U1–U4.
+
+## Cycle 2 Key Decisions
+
+| # | Decision |
+| - | -------- |
+| 1 | Archivo + Archivo Expanded via `next/font`, self-hosted — closes pendency I-05 |
+| 2 | Own neutral ramp + sunken surface authorised; brand palette untouched |
+| 3 | `md` breakpoint introduced — both list density and width archetypes |
+| 4 | Success confirmation on all 6 flows (recommendation was payment-only; user chose all 6) |
+| 5 | Closed set of 8 lucide icons, state and payment method only |
+| 6 | All 4 phases in scope — 28 items |
+| 7 | Affected tests may be adjusted with behaviour assertions preserved, each one listed |
+| 8/13 | On-screen verification at the end of every phase, before the gate |
+
+## Cycle 2 Stage Progress
+
+### INCEPTION PHASE
+
+| Stage | Status | Notes |
+| ----- | ------ | ----- |
+| Workspace Detection | ✅ Completed | Brownfield. Reverse Engineering skipped — the audit report covers the UI surface, and cycle 1 documentation covers the rest |
+| Reverse Engineering | ⏭️ Skipped | Superseded by the UI/UX audit for this cycle's scope |
+| Requirements Analysis | ✅ Completed (pending approval) | Comprehensive depth. **33 functional + 24 non-functional requirements, 13 anti-AI acceptance criteria, 6 risks.** 13 questions answered across 2 rounds, no contradictions detected |
+| User Stories | ⏳ Pending assessment | Recommended: EXECUTE at standard depth, limited to the items with real user-facing behaviour change |
+| Workflow Planning | ⏳ Pending | |
+| Application Design | ⏳ Pending assessment | |
+| Units Generation | ⏳ Pending assessment | |
+
+### Cycle 2 — User Stories
+
+| Artifact | Path |
+| -------- | ---- |
+| Assessment | `aidlc-docs/inception/plans/user-stories-assessment-ui-ux.md` |
+| Plan (32/32 steps ✅) | `aidlc-docs/inception/plans/story-generation-plan-ui-ux.md` |
+| Personas | `aidlc-docs/inception/user-stories/personas-ui-ux.md` |
+| Stories | `aidlc-docs/inception/user-stories/stories-ui-ux.md` |
+
+**11 stories · 4 critical · 1 new persona (P-04).** Methodology: hybrid — journey axis with a
+persona grouping for cross-cutting requirements · medium granularity · Given/When/Then with the
+measurable value in the `Then` · an on-screen verification block per story.
+
+P-01, P-02 and P-03 are referenced unchanged. P-04 is a dimension of access, not a fourth role,
+and records explicitly what is **not** known about it rather than inventing a profile.
+
+Excluded scope (~20 requirements of internal refactoring) carries a traceability table instead of
+fabricated stories, per planning Question 6.
+
+**Status**: ✅ Completed, pending approval.
+
+### Cycle 2 — Workflow Planning
+
+**Artifact**: `aidlc-docs/inception/plans/execution-plan-ui-ux.md`
+
+- **Transformation type**: application layer only — no architectural, infrastructure or data change
+- **Risk level**: **Medium**, at the top of the band. Rollback is a git revert; no data migration, no contract break. Not Low because R-01 (next/font vs the nonce CSP) already materialised once in this codebase on 2026-08-03
+- **Remaining approval gates in cycle 2**: 7 — Units Generation, Functional Design (U6), Code Generation (4x), Build and Test
+
+#### Cycle 2 Stage Decisions
+
+| Stage | Decision | Rationale |
+| ----- | -------- | --------- |
+| Application Design | **SKIP** | No new domain component, method or business rule. C-01..C-12 and their 75 methods untouched. The 10 new primitives are presentational — their artifact is `frontend-components.md`, not `application-design.md` |
+| Units Generation | **EXECUTE** | The 'UI-only' skip criterion targets small changes. Here 28 items carry a strict dependency graph across 4 phases, and the approved per-phase on-screen verification maps exactly onto the per-unit loop |
+| Functional Design | **EXECUTE for U6 only** | The 10 primitives' props API is a contract ~70 call sites depend on — the one design decision not yet made. U5, U7, U8 are already fully specified with concrete values in audit section C |
+| NFR Requirements | **SKIP** | The 24 RNF-UI are written and approved; stack unchanged |
+| NFR Design | **SKIP** | Follows from the above |
+| Infrastructure Design | **SKIP** | No infrastructure change whatsoever |
+| Code Generation | **EXECUTE 4x** | Mandatory, one per unit |
+| Build and Test | **EXECUTE** | Mandatory, after all four units |
+
+#### Cycle 2 Units of Work
+
+| Unit | Name | Items | Stories | Effort | Depends on |
+| ---- | ---- | ----- | ------- | ------ | ---------- |
+| U5 | Fundação | 1.1–1.8 | US-UI-06, 08, 09, 10 | 5P + 3M | — |
+| U6 | Kit de componentes | 2.1–2.8 | US-UI-11 | 3P + 5M | U5 |
+| U7 | Telas | 3.1–3.7 | US-UI-01, 02, 03, 04, 05, 07 | 2P + 3M + 2G | U6 |
+| U8 | Refinamento | 4.1–4.5 | — (excluded scope) | 3P + 2M | U7 |
+
+**Sequence**: U5 → U6 → U7 → U8, strictly sequential. No parallelism — each phase depends on the previous one's tokens or components.
+
+**Status**: ✅ Workflow Planning completed, pending approval.

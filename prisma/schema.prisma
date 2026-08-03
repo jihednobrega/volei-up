@@ -1,0 +1,686 @@
+// =============================================================================
+// Sistema de Gestão da Escola de Vôlei UP
+// Esquema de banco — U1 Fundação e Acesso
+// =============================================================================
+// Idioma: modelos e campos em inglês (docs/tech-env.md, seção 9).
+// Glossário: Branch = unidade/filial · User = usuário · AuditLog = auditoria.
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // Endpoint direto, sem pool — exigido por migrações (NFR Design, PE-01).
+  directUrl = env("DIRECT_URL")
+}
+
+// =============================================================================
+// ENUMERAÇÕES DE NÚCLEO
+// =============================================================================
+
+/// Papéis do sistema. INV-06: TEACHER tem acesso restrito a nome e turma.
+enum Role {
+  OWNER
+  TEACHER
+}
+
+/// Dias da semana. Tipo de núcleo consumido pelas unidades U2 e U4 (INV-01).
+enum Weekday {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+/// Ações registradas em auditoria (RN-30 a RN-32).
+enum AuditAction {
+  SIGN_IN
+  SIGN_IN_FAILED
+  SIGN_OUT
+  ACCESS_DENIED
+  RATE_LIMITED
+  CREATE
+  UPDATE
+  DEACTIVATE
+  /// U3 — estorno de pagamento (RN-120). Distinto de UPDATE de propósito: no
+  /// registro de auditoria, "estornou" e "alterou" respondem a perguntas
+  /// diferentes seis meses depois.
+  REVERSE
+}
+
+/// Entidades que podem ser alvo de auditoria.
+/// Os valores de U2 e U3 já constam para evitar migração de enum depois.
+enum AuditTarget {
+  USER
+  BRANCH
+  STUDENT
+  CLASS
+  ENROLLMENT
+  PAYMENT
+  EXPENSE
+}
+
+// =============================================================================
+// BRANCH — unidade / filial (INV-08)
+// =============================================================================
+
+/// RN-46: uma filial padrão é criada na instalação, para que o sistema opere
+/// sem exigir configuração inicial (RF-58).
+/// RN-48: a última filial ativa não pode ser inativada.
+model Branch {
+  id        String   @id @default(cuid())
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users     UserBranch[]
+  auditLogs AuditLog[]
+
+  // U2 — INV-08: todo dado operacional pertence a exatamente uma filial.
+  students    Student[]
+  classes     Class[]
+  enrollments Enrollment[]
+
+  // U3 — receitas e despesas também pertencem a exatamente uma filial.
+  payments          Payment[]
+  expenses          Expense[]
+  expenseCategories ExpenseCategory[]
+
+  // U4 — texto da cobrança, um por filial.
+  billingMessageTemplate BillingMessageTemplate?
+
+  @@index([active])
+  @@map("branches")
+}
+
+// =============================================================================
+// USER — usuário (dono ou professor)
+// =============================================================================
+
+/// Q1=A do Functional Design: entidade única, distinguida por papel.
+/// RN-25: deve existir ao menos um OWNER ativo.
+/// RN-27: usuários nunca são excluídos, apenas desativados — preserva a
+/// integridade referencial dos registros de auditoria que os apontam.
+model User {
+  id       String @id @default(cuid())
+  name     String
+  /// Armazenado sempre em minúsculas e sem espaços (casos de borda, seção 9).
+  email    String @unique
+  /// Hash adaptativo (argon2). A senha em claro nunca é persistida (RN-04).
+  passwordHash String
+
+  role   Role
+  active Boolean @default(true)
+
+  /// RN-05, RN-06: verdadeiro na criação e após redefinição pelo dono.
+  mustChangePassword Boolean @default(true)
+
+  /// Q5=A: MFA é suportado, porém opcional e desativado por padrão
+  /// (SECURITY-12 exige que seja suportado, não que seja imposto).
+  mfaEnabled Boolean @default(false)
+  /// Nulo enquanto o MFA estiver desativado. Nunca aparece em auditoria (RN-34).
+  mfaSecret  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  branches  UserBranch[]
+  auditLogs AuditLog[]
+
+  /// U2 — turmas sob responsabilidade deste usuário, quando professor.
+  /// Base da restrição do INV-06: o professor só alcança turmas suas.
+  classes Class[]
+
+  /// U3 — quem registrou a data de corte. Campo virtual: não cria coluna em
+  /// `users`, portanto não custa migração de dados.
+  cutoffDates CutoffDate[]
+
+  /// U4 — quem alterou o texto de cobrança por último.
+  billingTemplates BillingMessageTemplate[]
+
+  /// Listagem de professores na tela de gestão de usuários.
+  @@index([role, active])
+  @@map("users")
+}
+
+// =============================================================================
+// USERBRANCH — vínculo usuário × filial (RF-53)
+// =============================================================================
+
+/// RN-50: todo usuário deve ter ao menos um vínculo.
+/// A resolução do escopo de acesso consulta esta tabela a cada operação —
+/// daí o índice por userId ser o mais crítico do esquema.
+model UserBranch {
+  userId    String
+  branchId  String
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@id([userId, branchId])
+  @@index([userId])
+  @@index([branchId])
+  @@map("user_branches")
+}
+
+// =============================================================================
+// AUDITLOG — registro de auditoria (SECURITY-13, SECURITY-14)
+// =============================================================================
+
+/// SOMENTE ESCRITA. Não existe operação de alteração nem de remoção exposta
+/// pela aplicação — a ausência é a garantia do SECURITY-14.
+///
+/// Retenção: permanente. Isso satisfaz a exigência de 90 dias do SECURITY-14
+/// sem serviço externo de registros (Infrastructure Design, seção 4).
+///
+/// ⚠️ PROIBIÇÃO ABSOLUTA (RN-34): senha, hash de senha, CPF, telefone e
+/// segredo de MFA NUNCA podem aparecer em previousValue ou newValue.
+/// A serialização filtra por LISTA DE PERMISSÃO (RN-33) — um campo novo
+/// nasce fora do registro, sem ninguém precisar lembrar de excluí-lo.
+model AuditLog {
+  id String @id @default(cuid())
+
+  /// Nulo em eventos anteriores à autenticação, como falha de entrada.
+  actorId String?
+  actor   User?   @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  action AuditAction
+
+  targetType AuditTarget?
+  targetId   String?
+
+  /// Q7=C: preenchidos apenas em alterações financeiras e de matrícula.
+  /// Nas demais, somente metadados são registrados (RN-31, RN-32).
+  previousValue Json?
+  newValue      Json?
+
+  /// Registrado em falha de entrada, quando não há autor identificado.
+  attemptedEmail String?
+
+  /// Nulo em eventos de acesso; preenchido em alteração de dado operacional.
+  branchId String?
+  branch   Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  /// LC-07: liga todos os registros de uma mesma requisição.
+  correlationId String?
+
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([targetType, targetId])
+  @@index([actorId])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}
+
+// =============================================================================
+// LOGINATTEMPT — tentativas de acesso (LC-01, PS-03)
+// =============================================================================
+
+/// Alimenta os dois controles de rate limiting (SECURITY-11):
+///   • por conta  — atraso progressivo por e-mail (RN-12)
+///   • por origem — limite de requisições por endereço (PS-03)
+///
+/// Separada de AuditLog deliberadamente: os ciclos de vida são opostos.
+/// A auditoria é permanente e nunca apagada; as tentativas são descartáveis
+/// e consultadas em alta frequência a cada entrada. Misturá-las tornaria a
+/// consulta de força bruta cara e a retenção da auditoria confusa.
+model LoginAttempt {
+  id String @id @default(cuid())
+
+  /// Texto, não chave estrangeira: precisa registrar tentativas contra
+  /// e-mails inexistentes, que é o caso típico de um ataque.
+  email String
+
+  /// Origem da requisição. Base do limite por origem.
+  ipAddress String
+
+  success Boolean
+
+  createdAt DateTime @default(now())
+
+  /// Consulta da janela recente por conta.
+  @@index([email, createdAt])
+  /// Consulta da janela recente por origem.
+  @@index([ipAddress, createdAt])
+  /// Limpeza de registros anteriores à janela.
+  @@index([createdAt])
+  @@map("login_attempts")
+}
+
+// =============================================================================
+// U2 — CADASTROS E AULA DO DIA
+// =============================================================================
+
+/// Aluno da escola.
+///
+/// Q2=A: os dados do responsável ficam no próprio aluno, sem entidade
+/// separada. Dois irmãos guardam o mesmo responsável duas vezes. Uma entidade
+/// `Guardian` permitiria agrupar a cobrança da família, mas acrescenta entidade
+/// e tela para resolver um problema cuja dimensão ainda não conhecemos.
+///
+/// ⚠️ Nenhum campo além de `id` e `name` pode alcançar o papel TEACHER
+/// (INV-06). A projeção está fixada em `lib/db/teacher/`.
+model Student {
+  id       String @id @default(cuid())
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  name      String
+  /// Base da regra de menoridade (RN-56). Obrigatória.
+  birthDate DateTime @db.Date
+  /// Contato do próprio aluno, quando maior de idade.
+  phone     String?
+
+  /// RN-56: obrigatórios quando o aluno é menor de 18 na data do cadastro.
+  /// A regra é de aplicação, não do banco — depende da data corrente.
+  /// RN-60: permanecem quando o aluno completa 18 anos.
+  guardianName  String?
+  guardianPhone String?
+  /// Apenas dígitos, com dígito verificador validado (RN-58, Q1=A).
+  guardianCpf   String?
+
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  enrollments Enrollment[]
+
+  @@index([branchId, active])
+  @@index([branchId, name])
+  /// Permite localizar irmãos apesar da decisão Q2=A.
+  @@index([guardianCpf])
+  @@map("students")
+}
+
+/// Turma.
+///
+/// Q8=A: o professor é opcional — o dono cadastra turmas antes de cadastrar
+/// professores, que é a ordem natural de quem migra de planilha.
+/// RN-66: turma sem professor não aparece na lista de aula de ninguém.
+model Class {
+  id       String @id @default(cuid())
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  name  String
+  level String?
+  /// Texto livre. A escola descreve o horário em linguagem própria, e
+  /// estruturar em pares de horário só teria valor se o sistema precisasse
+  /// calcular sobreposição precisa — que a decisão Q5=B dispensa.
+  schedule String
+
+  teacherId String?
+  teacher   User?   @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  days        ClassDay[]
+  prices      ClassPrice[]
+  enrollments Enrollment[]
+
+  @@index([branchId, active])
+  /// Base da restrição do professor (INV-06).
+  @@index([teacherId])
+  @@map("classes")
+}
+
+/// Dias em que a turma funciona. De 1 a 7, sem repetição.
+///
+/// A chave composta impede o mesmo dia duas vezes no próprio esquema, em vez
+/// de depender de validação de aplicação.
+model ClassDay {
+  classId String
+  weekday Weekday
+
+  class Class @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@id([classId, weekday])
+  @@map("class_days")
+}
+
+/// Preço mensal por quantidade de dias contratados.
+///
+/// ⚠️ O preço de 2 dias NÃO precisa ser o dobro do de 1 dia — escolas
+/// costumam cobrar menos (RN-70). Por isso é tabela, e não valor por dia
+/// multiplicado.
+///
+/// RN-71: quantidade sem linha aqui não pode ser contratada.
+model ClassPrice {
+  classId  String
+  /// 1 a 7.
+  dayCount Int
+  /// Inteiro em centavos (INV-04). Zero é permitido e significa isenção.
+  amount   Int
+
+  class Class @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@id([classId, dayCount])
+  @@map("class_prices")
+}
+
+/// Matrícula — ENTIDADE CENTRAL DO SISTEMA.
+///
+/// Garante INV-01 (dias), INV-02 (valor) e INV-03 (vencimento).
+/// Cinco componentes dependem dela.
+///
+/// ⚠️ O par `nextAmount` / `nextAmountEffectiveFrom` resolve a contradição
+/// entre Q3 e Q4 do Functional Design: alterar o valor no meio do mês NÃO
+/// sobrescreve `monthlyAmount`. Grava o valor futuro com vigência no primeiro
+/// dia do mês seguinte (RN-86).
+///
+/// Não existe rotina que promova o valor na virada do mês. O valor em vigor é
+/// sempre DERIVADO por função pura (RN-87) — uma rotina agendada poderia
+/// falhar, atrasar ou rodar duas vezes, e o valor cobrado passaria a depender
+/// de infraestrutura em vez de regra.
+model Enrollment {
+  id       String @id @default(cuid())
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  studentId String
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  classId String
+  class   Class  @relation(fields: [classId], references: [id], onDelete: Restrict)
+
+  /// Valor em vigor, em centavos (INV-02). Zero significa isento (RN-78).
+  monthlyAmount Int
+  /// Valor futuro, aguardando vigência. Existe junto com a data ou não existe.
+  nextAmount    Int?
+  /// Sempre o primeiro dia de um mês (RN-90).
+  nextAmountEffectiveFrom DateTime? @db.Date
+
+  /// Dia de vencimento mensal, 1 a 31 (INV-03).
+  /// Dia inexistente no mês resolve para o último (RN-45).
+  dueDay Int
+
+  /// Informada pelo dono, podendo ser retroativa (Q6=B) — o dono cadastra
+  /// alunos que já treinam há meses, ao migrar da planilha.
+  startedAt DateTime  @db.Date
+  /// Informada no encerramento (Q7=A). Nunca anterior a `startedAt`.
+  endedAt   DateTime? @db.Date
+
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  days     EnrollmentDay[]
+  payments Payment[]
+
+  @@index([branchId, active])
+  @@index([studentId])
+  /// Base da consulta central do sistema.
+  @@index([classId, active])
+  /// Antecipa os vencimentos do dia, da U4.
+  @@index([dueDay, active])
+  @@map("enrollments")
+}
+
+/// Dias em que o aluno treina — A TABELA QUE SUSTENTA O INV-01.
+///
+/// A consulta central — "quem treina nesta turma nesta quinta-feira" — é uma
+/// junção direta e indexável aqui. Com coluna de lista ou sete colunas
+/// booleanas, viraria varredura com filtro em memória. Como essa consulta roda
+/// várias vezes por dia, na quadra, com rede móvel, a diferença é sentida.
+///
+/// ⚠️ Todo `weekday` deve existir entre os `ClassDay` da turma (RN-73). O
+/// banco não expressa essa relação; é a primeira regra a validar e a testar.
+model EnrollmentDay {
+  enrollmentId String
+  weekday      Weekday
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+
+  @@id([enrollmentId, weekday])
+  /// Sentido da consulta central: filtra por dia, depois agrupa por matrícula.
+  @@index([weekday, enrollmentId])
+  @@map("enrollment_days")
+}
+
+// =============================================================================
+// U3 — FINANCEIRO
+// =============================================================================
+// Glossário: Payment = pagamento · Expense = despesa ·
+// ExpenseCategory = categoria de despesa · CutoffDate = data de corte.
+//
+// ⚠️ PRIMEIRA MIGRAÇÃO SOBRE DADOS REAIS. A U2 está em produção. Tudo abaixo
+// entra por migração versionada, nunca por recriação do banco.
+// =============================================================================
+
+/// Natureza do pagamento (Q5=A).
+///
+/// A taxa de matrícula é um pagamento com tipo próprio, não uma entidade nem
+/// um campo da matrícula. Como campo de `Enrollment`, ela sumiria do histórico
+/// do aluno — que é justamente a tela da US-06, onde o dono responde à família
+/// que questiona uma cobrança.
+enum PaymentType {
+  MONTHLY_FEE
+  ENROLLMENT_FEE
+}
+
+/// Formas de recebimento (Q6=A).
+///
+/// Débito e crédito não são separados: a distinção só se paga se a escola
+/// acompanhar taxa de maquininha por bandeira, o que não está no escopo.
+enum PaymentMethod {
+  PIX
+  CASH
+  CARD
+  TRANSFER
+}
+
+// -----------------------------------------------------------------------------
+// PAYMENT — dinheiro que entrou
+// -----------------------------------------------------------------------------
+
+/// ⚠️ NÃO EXISTE COLUNA DE SITUAÇÃO. Quitado, parcial e em aberto são
+/// **derivados** por `settlementOf` (RN-110), comparando a soma dos pagamentos
+/// do mês com o valor em vigor NAQUELE mês.
+///
+/// Uma coluna `status` estaria correta no instante da gravação e erraria em
+/// todo evento posterior: um estorno, um complemento, uma alteração de
+/// mensalidade com vigência no mês seguinte. Ela mostraria "pago" num mês que
+/// voltou a ficar em aberto, e o dono descobriria pela reclamação da família.
+model Payment {
+  id String @id @default(cuid())
+
+  /// INV-08.
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  /// Nunca nulo. Preso à matrícula, não ao aluno: o aluno pode ter duas
+  /// matrículas, e um pagamento preso ao aluno não saberia qual mensalidade
+  /// quitou (US-14, cenário 6).
+  enrollmentId String
+  enrollment   Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+
+  type PaymentType
+
+  /// Inteiro em centavos (INV-04). Zero é isenção registrada, e é diferente de
+  /// mês sem pagamento algum (RN-106).
+  amount Int
+
+  /// Data em que o DINHEIRO ENTROU, informada pelo dono (Q7=A). A data do
+  /// lançamento já existe em `AuditLog`, sem custar campo aqui.
+  paidAt DateTime @db.Date
+
+  method PaymentMethod
+
+  /// Primeiro dia do mês que a mensalidade cobre.
+  /// ⚠️ Nulo **apenas** quando `type = ENROLLMENT_FEE` (RN-108, RN-109). O
+  /// banco não expressa essa condição; ela é validada na ação e testada.
+  referenceMonth DateTime? @db.Date
+
+  /// Estorno (RN-120). Preenchidos juntos ou ambos ausentes.
+  /// O lançamento permanece visível e sai das somatórias (RN-121).
+  reversedAt     DateTime?
+  reversalReason String?
+
+  note String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  /// Situação do mês — a consulta mais frequente da unidade.
+  @@index([enrollmentId, referenceMonth])
+  /// Resultado do período e relatórios da U4.
+  @@index([branchId, paidAt])
+  /// Verificação de taxa já paga (RN-114).
+  @@index([enrollmentId, type])
+  @@map("payments")
+}
+
+// -----------------------------------------------------------------------------
+// EXPENSE — dinheiro que saiu
+// -----------------------------------------------------------------------------
+
+/// Assimetria deliberada em relação a `Payment`: despesa pode ser editada e
+/// excluída; pagamento só pode ser estornado.
+///
+/// O critério é quem é afetado. A família pode questionar uma cobrança; a
+/// despesa é a contabilidade do dono consigo mesmo (RN-125, RN-126).
+model Expense {
+  id String @id @default(cuid())
+
+  /// ⚠️ Nunca nulo (Q9=A). Mantém o INV-08 sem exceção.
+  ///
+  /// Risco assumido e registrado: uma despesa realmente compartilhada entre
+  /// duas unidades — o contador, o marketing — é lançada numa delas por
+  /// escolha do dono. Consequência de o recurso multiunidade nunca ter sido
+  /// pedido pelo cliente.
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  categoryId String
+  category   ExpenseCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  description String
+  /// Inteiro em centavos (INV-04).
+  amount      Int
+  /// Data em que o dinheiro saiu. Base do resultado do período (RN-127).
+  spentAt     DateTime @db.Date
+  note        String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([branchId, spentAt])
+  @@index([categoryId])
+  @@map("expenses")
+}
+
+// -----------------------------------------------------------------------------
+// EXPENSECATEGORY — classificação da despesa
+// -----------------------------------------------------------------------------
+
+/// Quatro categorias iniciais por filial (RN-129, Q8=B). Lista curta de
+/// propósito: uma lista longa vira rolagem no celular, e categorias chutadas
+/// seriam suposição, não informação do cliente.
+model ExpenseCategory {
+  id String @id @default(cuid())
+
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  name String
+  /// Verdadeiro nas quatro iniciais. Não impede inativação; serve para
+  /// distinguir o que veio pronto do que o dono criou.
+  isSystem Boolean @default(false)
+  /// RN-131: categoria com despesa lançada não é excluída, é inativada —
+  /// senão restariam despesas apontando para categoria inexistente, que
+  /// apareceriam no relatório sem classificação e sem explicação.
+  active   Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  expenses Expense[]
+
+  /// RN-130: nome único dentro da filial.
+  @@unique([branchId, name])
+  @@index([branchId, active])
+  @@map("expense_categories")
+}
+
+// -----------------------------------------------------------------------------
+// CUTOFFDATE — a fronteira contratual (INV-07)
+// -----------------------------------------------------------------------------
+
+/// ⚠️ Registro único por instalação. A data a partir da qual o sistema é a
+/// fonte de verdade; o que ficou antes permaneceu nas planilhas.
+///
+/// **Não existe tela, ação ou formulário que a altere** (RN-134). Alterá-la
+/// exige intervenção técnica deliberada.
+///
+/// Motivo: mover a data para trás faria o sistema passar a afirmar que garante
+/// meses que ele nunca teve. É um botão cujo efeito o dono não tem como prever.
+///
+/// Por que no banco e não em variável de ambiente: uma variável alterada no
+/// painel da Vercel moveria a fronteira contratual sem deixar rastro no
+/// sistema nem em auditoria.
+model CutoffDate {
+  id   String   @id @default(cuid())
+  date DateTime @db.Date
+
+  recordedAt DateTime @default(now())
+
+  /// Nulo quando gravada por semente de implantação, sem usuário na sessão.
+  recordedById String?
+  recordedBy   User?   @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+
+  @@map("cutoff_date")
+}
+
+// =============================================================================
+// U4 — COBRANÇA E RELATÓRIOS
+// =============================================================================
+// Uma única entidade. O resto da unidade é derivação sobre o que a U3 registrou:
+// vencimentos, inadimplência, receita por turma e resultado são calculados na
+// leitura, nunca gravados.
+//
+// Um relatório armazenado ficaria desatualizado no instante em que um pagamento
+// fosse estornado — e um relatório que discorda dos lançamentos é pior que
+// relatório nenhum. Mesma razão da situação de pagamento (RN-110).
+// =============================================================================
+
+/// Texto da mensagem de cobrança, editável pelo dono (Q1=C).
+///
+/// ⚠️ O texto **chega para a família em nome da escola**. Ele é do dono, não do
+/// sistema: o tom de uma cobrança é decisão de relacionamento, e uma frase que
+/// soe errada desgasta exatamente a relação que o recurso deveria facilitar.
+///
+/// Marcadores substituídos no momento do aviso:
+///   {aluno} {valor} {vencimento} {turma} {mes}
+///
+/// Marcador desconhecido é mantido literal, sem quebrar o envio (RN-154). A
+/// alternativa seria recusar o texto, transformando um campo livre num
+/// formulário com regras que o dono precisaria aprender.
+model BillingMessageTemplate {
+  id String @id @default(cuid())
+
+  /// Um por filial (RN-146). Filiais podem ter nomes distintos e o dono pode
+  /// querer assinar de formas diferentes.
+  branchId String @unique
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  body String
+
+  updatedAt DateTime @updatedAt
+
+  /// Nulo quando gravado pela semente de instalação.
+  updatedById String?
+  updatedBy   User?   @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("billing_message_templates")
+}
