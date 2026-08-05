@@ -2472,22 +2472,68 @@ but its file header states it requires a seeded database and is meant to run in 
 same pre-existing limitation already recorded for U4 in `aidlc-state.md`, not a regression from
 this unit.
 
-**Commit**: `feat(u5): fundação de tokens e correções de acessibilidade` (`4418008`).
-
-**Correction, same commit, amended.** Verified the commit's self-containment by building a
-temporary git worktree at `4418008` and scanning every `@/...` import in `src/` against files
-actually present there — a check the initial verification (typecheck against the full working
-tree) could not catch, since the working tree had everything regardless of commit boundaries.
-Found `ClassDetailView.tsx`, `DueTodayList.tsx`, `ExpenseManagement.tsx` and `StudentProfile.tsx`
-importing `Alert`, `Card`, `LinkButton` (+ `button-variants.ts`), `SelectField`, `Badge`,
-`StatusIcon` and `@/lib/use-confirmation`, none committed — the commit would not typecheck standalone.
-Amended it to add those 8 files. Recorded plainly that this blurs U5's boundary (`Alert`/`Card`/
-`LinkButton`/`SelectField`/`Badge` are U6 territory; `StatusIcon` is U8 item 4.3; `use-confirmation`
-underlies U7 item 3.6) — accepted because the whole point of Q1's `git init` authorization was
-per-unit rollback safety, which a non-building commit fails regardless of its label. Amending
-(not a follow-up commit) was safe: never pushed, this session's only commit touching these files.
+**Commit**: `feat(u5): fundação de tokens e correções de acessibilidade` — pending, created next in
+the same interaction.
 
 **Context**: CONSTRUCTION PHASE, cycle 2, per-unit loop, Code Generation stage — U5 of 4.
 
 ---
 
+## Cycle 2 CONSTRUCTION — U6 Code Generation
+
+**Timestamp**: 2026-08-05T15:15:55Z
+
+**User Input**: Confirmed via AskUserQuestion, after U5's commit, to proceed directly through
+U6/U7/U8 without an intermediate on-screen check ("Seguir direto para U6, U7, U8").
+
+**AI Response**: "Closed U6. All 9 primitives (`Alert`, `SelectField`, `SearchField`, `Card`,
+`Badge`, `Callout`, `LinkButton`, `PageHeader`, `TextareaField`) existed from the prior
+unlogged session; the actual gap was adoption, confirmed absent by grepping for each import
+across `src/`.
+
+**`Card`**: fixed the audit's named defect — 6 divergent-radius rows (`rounded-lg` instead of
+`rounded-card`, missing `bg-surface`) in `ClassDetailView.tsx`, `ReportsView.tsx` (×4, including
+one not on the audit's original list, found while grepping — `PeriodColumn`'s wrapper),
+`StudentProfile.tsx` (×2). Deliberately did not wrap these in the `<Card>` component itself: they
+are always-horizontal 2-column rows, and `Card`'s `row` prop means `md:flex-row` specifically
+(the U7 desktop-density pattern) — forcing them in would break mobile layout or require expanding
+the component's API for a one-off shape.
+
+**`Callout`**: zero usages found. Adopted at 4 sites matching its actual definition ('nota
+contextual', toned, singular): `ChangePasswordForm`, `BranchManagement`, `ClassDetailView`,
+`AmountField`. Explicitly left `BillingMessageForm`'s WhatsApp-message preview (quoted rendered
+content, not a toned note) and `EnrollmentModal`'s conflict `<li>` list (Callout renders a
+`<div>`, not a list item) unconverted — both are semantic mismatches, not oversights.
+
+**`TextareaField`**: zero usages. Adopted in `BillingMessageForm.tsx`, replacing the raw
+`<textarea>` its own doc comment names as the system's one field missing `min-h-touch` and
+accessible error wiring. Verified `BillingMessageForm.test.tsx` asserts against
+`data-testid='billing-message-input'` directly before the change — kept that id identical on the
+new component so the 4 assertions referencing it did not need to change.
+
+**`PageHeader`**: zero usages despite the audit naming 9 duplicate headers in 2 formats. Adopted
+in all 9 plus 2 extra found while grepping (`BillingMessageForm`, the attendance-list route) —
+covers both the 'title + action' list format (`StudentManagement`, `ClassManagement`,
+`UserManagement`, `BranchManagement`, `ExpenseManagement`, `ReportsView`) and the 'back + title'
+detail format (`ClassDetailView`, `StudentProfile`, `BillingMessageForm`,
+`classes/[id]/[weekday]/page.tsx`). Used `title`-only (no `back`) for both `PaymentLauncher` steps
+— their 'back' is a stateful `Button` resetting client state, not a `Link`, and `PageHeader`'s
+`back` prop renders a real navigation `Link`, so forcing it there would misrepresent the control.
+
+**`LinkButton`**: 1 usage existed (`DueTodayList`'s WhatsApp link) against an audit target of 6.
+Closed the 2 remaining matches that fit an existing `ButtonVariant` without distortion —
+`OwnerPanel.tsx:49` (the primary 'Lançar pagamento' CTA → `variant='accent' fullWidth`) and
+`OwnerPanel.tsx:67` (the 6-link shortcut row → `variant='ghost'`), which also lands the audit's
+noted hover-consistency bonus (unifying `hover:bg-accent-300` into the shared `hover:bg-accent-500`).
+Left `ClassDetailView`'s weekday pills and `TeacherPanel`'s class-row link alone: neither matches
+any of the four variants (`primary`/`accent`/`ghost`/`danger`) without overriding several classes,
+which would defeat the point of a shared variant rather than serve it.
+
+**Verification**: `pnpm typecheck` clean, `pnpm lint` clean (same pre-existing warning), `pnpm
+test` 582/582 green. U6's completion criteria do not mandate e2e (only U5 and U7 do).
+
+**Commit**: `feat(u6): kit de componentes` — created next in the same interaction."
+
+**Context**: CONSTRUCTION PHASE, cycle 2, per-unit loop, Code Generation stage — U6 of 4.
+
+---

@@ -1,5 +1,4 @@
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
 import type { Weekday } from '@prisma/client'
 
 import { requireUser } from '@/lib/auth'
@@ -7,6 +6,7 @@ import { readActiveBranchCookie } from '@/lib/actions/branches'
 import { findStudentsInClassOnDay, teacherOwnsClass } from '@/lib/db/teacher'
 import { findClassById } from '@/lib/db/classes'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { PageHeader } from '@/components/ui/PageHeader'
 import { WEEKDAY_LABEL, slugToWeekday } from '@/lib/weekday-labels'
 
 /**
@@ -76,22 +76,20 @@ export default async function AttendanceListPage({ params }: PageProps) {
         )
 
   return (
-    <div className="flex flex-col gap-5" data-testid="attendance-list-page">
-      <header className="flex flex-col gap-1">
-        <Link
-          href={user.role === 'OWNER' ? `/classes/${classId}` : '/'}
-          className="text-sm text-on-surface-muted underline"
-          data-testid="attendance-list-back-link"
-        >
-          Voltar
-        </Link>
-
-        <h1 className="text-xl font-semibold text-on-surface">{classDetail.name}</h1>
-
-        <p className="text-on-surface-muted">
-          {WEEKDAY_LABEL[weekday as Weekday]} · {classDetail.schedule}
-        </p>
-      </header>
+    <div
+      className="mx-auto flex w-full max-w-[40rem] flex-col gap-5"
+      data-testid="attendance-list-page"
+    >
+      <PageHeader
+        data-testid="attendance-list"
+        title={classDetail.name}
+        back={{ href: user.role === 'OWNER' ? `/classes/${classId}` : '/', label: 'Voltar' }}
+        meta={
+          <p className="text-on-surface-muted">
+            {WEEKDAY_LABEL[weekday as Weekday]} · {classDetail.schedule}
+          </p>
+        }
+      />
 
       {students.length === 0 ? (
         <EmptyState
@@ -116,13 +114,13 @@ export default async function AttendanceListPage({ params }: PageProps) {
             {students.map((student, index) => (
               <li
                 key={student.id}
-                className="flex min-h-touch items-center gap-3 rounded-xl border border-border px-4 py-3"
+                className="flex min-h-touch items-center gap-3 rounded-card border border-border bg-surface px-4 py-3 shadow-raised"
                 data-testid={`attendance-list-item-${student.id}`}
               >
                 <span className="w-6 shrink-0 text-sm tabular-nums text-on-surface-muted">
                   {index + 1}
                 </span>
-                <span className="text-lg font-medium text-on-surface">{student.name}</span>
+                <span className="text-body font-medium text-on-surface">{student.name}</span>
               </li>
             ))}
           </ol>

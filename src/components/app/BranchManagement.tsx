@@ -12,6 +12,12 @@
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/Button'
+import { Badge } from '@/components/ui/Badge'
+import { Alert } from '@/components/ui/Alert'
+import { Callout } from '@/components/ui/Callout'
+import { Card } from '@/components/ui/Card'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { useConfirmation } from '@/lib/use-confirmation'
 import { ActionForm } from '@/components/ui/ActionForm'
 import { Field } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
@@ -38,6 +44,7 @@ export function BranchManagement({ branches }: { branches: readonly BranchRow[] 
   const [dialog, setDialog] = useState<Dialog>({ kind: 'none' })
   const [error, setError] = useState<string | undefined>(undefined)
   const [isPending, startTransition] = useTransition()
+  const [confirmation, notify] = useConfirmation()
 
   const activeCount = branches.filter((branch) => branch.active).length
 
@@ -46,7 +53,7 @@ export function BranchManagement({ branches }: { branches: readonly BranchRow[] 
     setError(undefined)
   }
 
-  function run(action: () => Promise<{ ok: boolean; error?: string }>) {
+  function run(action: () => Promise<{ ok: boolean; error?: string }>, done?: string) {
     setError(undefined)
     startTransition(async () => {
       const result = await action()
@@ -55,47 +62,48 @@ export function BranchManagement({ branches }: { branches: readonly BranchRow[] 
         return
       }
       close()
+      if (done !== undefined) notify(done)
       router.refresh()
     })
   }
 
   return (
-    <div className="flex flex-col gap-5" data-testid="branch-management">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-on-surface">Unidades</h1>
-        <Button
-          type="button"
-          variant="accent"
-          onClick={() => setDialog({ kind: 'create' })}
-          data-testid="branch-management-new-button"
-        >
-          Nova unidade
-        </Button>
-      </div>
+    <div className="flex flex-col gap-loose" data-testid="branch-management">
+      {confirmation !== null && (
+        <Alert tone="success" data-testid="branch-management-confirmation">{confirmation}</Alert>
+      )}
+      <PageHeader
+        title="Unidades"
+        action={
+          <Button
+            type="button"
+            variant="accent"
+            onClick={() => setDialog({ kind: 'create' })}
+            data-testid="branch-management-new-button"
+          >
+            Nova unidade
+          </Button>
+        }
+      />
 
       {activeCount === 1 && (
-        <p
-          className="rounded-lg bg-surface-muted px-3 py-2 text-sm text-on-surface-muted"
-          data-testid="branch-management-single-notice"
-        >
+        <Callout data-testid="branch-management-single-notice">
           A escola tem uma unidade. Enquanto for assim, ela não aparece nas telas do dia a dia —
           o sistema funciona como se o recurso não existisse.
-        </p>
+        </Callout>
       )}
 
       <ul className="flex flex-col gap-2" data-testid="branch-management-list">
         {branches.map((branch) => (
-          <li
+          <Card
+            as="li"
             key={branch.id}
-            className="flex flex-col gap-3 rounded-xl border border-border p-4"
             data-testid={`branch-management-row-${branch.id}`}
           >
             <p className="font-medium text-on-surface">
               {branch.name}
               {!branch.active && (
-                <span className="ml-2 rounded bg-surface-muted px-2 py-0.5 text-xs text-on-surface-muted">
-                  inativa
-                </span>
+                <Badge className="ml-2" data-testid="branch-management-badge">inativa</Badge>
               )}
             </p>
 
@@ -118,7 +126,7 @@ export function BranchManagement({ branches }: { branches: readonly BranchRow[] 
                 {branch.active ? 'Desativar' : 'Reativar'}
               </Button>
             </div>
-          </li>
+          </Card>
         ))}
       </ul>
 
@@ -130,7 +138,7 @@ export function BranchManagement({ branches }: { branches: readonly BranchRow[] 
         data-testid="branch-management-create-modal"
       >
         <ActionForm
-          action={(formData) => run(() => createBranchAction(formData))}
+          action={(formData) => run(() => createBranchAction(formData), 'Unidade cadastrada.')}
           className="flex flex-col gap-4"
           noValidate
         >
@@ -144,9 +152,7 @@ export function BranchManagement({ branches }: { branches: readonly BranchRow[] 
           />
 
           {error !== undefined && (
-            <p role="alert" className="text-sm font-medium text-danger">
-              {error}
-            </p>
+            <Alert data-testid="branch-management-error">{error}</Alert>
           )}
 
           <Button
@@ -172,7 +178,7 @@ export function BranchManagement({ branches }: { branches: readonly BranchRow[] 
           <ActionForm
             action={(formData) => {
               formData.set('branchId', dialog.branch.id)
-              return run(() => updateBranchAction(formData))
+              return run(() => updateBranchAction(formData), 'Unidade atualizada.')
             }}
             className="flex flex-col gap-4"
             noValidate
@@ -187,9 +193,7 @@ export function BranchManagement({ branches }: { branches: readonly BranchRow[] 
             />
 
             {error !== undefined && (
-              <p role="alert" className="text-sm font-medium text-danger">
-                {error}
-              </p>
+              <Alert data-testid="branch-management-error-2">{error}</Alert>
             )}
 
             <Button
@@ -221,7 +225,7 @@ export function BranchManagement({ branches }: { branches: readonly BranchRow[] 
             action={(formData) => {
               formData.set('branchId', dialog.branch.id)
               formData.set('active', String(!dialog.branch.active))
-              return run(() => toggleBranchActiveAction(formData))
+              return run(() => toggleBranchActiveAction(formData), 'Unidade atualizada.')
             }}
             className="flex flex-col gap-4"
           >
@@ -239,9 +243,7 @@ export function BranchManagement({ branches }: { branches: readonly BranchRow[] 
             </p>
 
             {error !== undefined && (
-              <p role="alert" className="text-sm font-medium text-danger">
-                {error}
-              </p>
+              <Alert data-testid="branch-management-error-3">{error}</Alert>
             )}
 
             <div className="flex gap-2">

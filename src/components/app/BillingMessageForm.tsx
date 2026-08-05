@@ -1,9 +1,11 @@
 'use client'
 
-import Link from 'next/link'
 import { useState, useTransition } from 'react'
 
 import { Button } from '@/components/ui/Button'
+import { Alert } from '@/components/ui/Alert'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { TextareaField } from '@/components/ui/TextareaField'
 import { ActionForm } from '@/components/ui/ActionForm'
 import { defaultBillingTemplateAction, saveBillingTemplateAction } from '@/lib/actions/billing'
 import { renderTemplate } from '@/lib/domain/billing'
@@ -74,37 +76,31 @@ export function BillingMessageForm({ initialBody }: BillingMessageFormProps) {
   }
 
   return (
-    <div className="flex flex-col gap-5" data-testid="billing-message-form">
-      <header className="flex flex-col gap-1">
-        <Link href="/" className="text-sm text-on-surface-muted underline">
-          Voltar
-        </Link>
-        <h1 className="text-xl font-semibold text-on-surface">Mensagem de cobrança</h1>
-        <p className="text-sm text-on-surface-muted">
-          É o texto que abre no WhatsApp quando você toca em “Avisar”. Ele vai para a família em
-          nome da escola.
-        </p>
-      </header>
+    <div className="flex flex-col gap-loose" data-testid="billing-message-form">
+      <PageHeader
+        title="Mensagem de cobrança"
+        back={{ href: '/', label: 'Voltar' }}
+        meta={
+          <p className="text-sm text-on-surface-muted">
+            É o texto que abre no WhatsApp quando você toca em “Avisar”. Ele vai para a família em
+            nome da escola.
+          </p>
+        }
+      />
 
       <ActionForm action={submit} className="flex flex-col gap-4" noValidate>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="billing-body" className="text-sm font-medium text-on-surface">
-            Mensagem
-          </label>
-          <textarea
-            id="billing-body"
-            name="body"
-            value={body}
-            onChange={(event) => {
-              setBody(event.target.value)
-              setSaved(false)
-            }}
-            rows={5}
-            disabled={isPending}
-            className="w-full rounded-lg border border-border-strong bg-surface px-3 py-2 text-base text-on-surface"
-            data-testid="billing-message-input"
-          />
-        </div>
+        <TextareaField
+          label="Mensagem"
+          name="body"
+          value={body}
+          onChange={(event) => {
+            setBody(event.target.value)
+            setSaved(false)
+          }}
+          rows={5}
+          disabled={isPending}
+          data-testid="billing-message-input"
+        />
 
         <div className="flex flex-col gap-1">
           <p className="text-sm font-medium text-on-surface">Marcadores</p>
@@ -128,9 +124,7 @@ export function BillingMessageForm({ initialBody }: BillingMessageFormProps) {
         </div>
 
         {error !== undefined && (
-          <p role="alert" className="text-sm font-medium text-danger" data-testid="billing-message-error">
-            {error}
-          </p>
+          <Alert data-testid="billing-message-error">{error}</Alert>
         )}
 
         {saved && (

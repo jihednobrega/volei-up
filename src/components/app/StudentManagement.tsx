@@ -5,6 +5,12 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 
 import { Button } from '@/components/ui/Button'
+import { SearchField } from '@/components/ui/SearchField'
+import { Badge } from '@/components/ui/Badge'
+import { Card } from '@/components/ui/Card'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { Alert } from '@/components/ui/Alert'
+import { useConfirmation } from '@/lib/use-confirmation'
 import { ActionForm } from '@/components/ui/ActionForm'
 import { Modal } from '@/components/ui/Modal'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -60,6 +66,7 @@ export function StudentManagement({ students, classes }: StudentManagementProps)
   const [showInactive, setShowInactive] = useState(false)
   const [error, setError] = useState<string | undefined>(undefined)
   const [isPending, startTransition] = useTransition()
+  const [confirmation, notify] = useConfirmation()
 
   const visible = useMemo(() => {
     const normalized = normalize(term)
@@ -76,7 +83,7 @@ export function StudentManagement({ students, classes }: StudentManagementProps)
     setError(undefined)
   }
 
-  function run(action: () => Promise<{ ok: boolean; error?: string }>) {
+  function run(action: () => Promise<{ ok: boolean; error?: string }>, done?: string) {
     setError(undefined)
     startTransition(async () => {
       const result = await action()
@@ -85,6 +92,7 @@ export function StudentManagement({ students, classes }: StudentManagementProps)
         return
       }
       close()
+      if (done !== undefined) notify(done)
       router.refresh()
     })
   }
@@ -102,34 +110,36 @@ export function StudentManagement({ students, classes }: StudentManagementProps)
   }
 
   return (
-    <div className="flex flex-col gap-5" data-testid="student-management">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-on-surface">Alunos</h1>
-        <Button
-          type="button"
-          variant="accent"
-          onClick={() => setDialog({ kind: 'create' })}
-          data-testid="student-management-new-button"
-        >
-          Novo aluno
-        </Button>
-      </div>
+    <div className="flex flex-col gap-loose" data-testid="student-management">
+      <PageHeader
+        title="Alunos"
+        action={
+          <Button
+            type="button"
+            variant="accent"
+            onClick={() => setDialog({ kind: 'create' })}
+            data-testid="student-management-new-button"
+          >
+            Novo aluno
+          </Button>
+        }
+      />
 
-      <div className="flex flex-col gap-2">
-        <label htmlFor="student-search" className="text-sm font-medium text-on-surface">
-          Buscar por nome
-        </label>
-        <input
-          id="student-search"
-          type="search"
+      <div className="flex flex-col gap-tight">
+        <SearchField
+          label="Buscar por nome"
           value={term}
           onChange={(event) => setTerm(event.target.value)}
           placeholder="Comece a digitar"
-          autoComplete="off"
-          className="min-h-touch w-full rounded-lg border border-border-strong bg-surface px-3 text-base text-on-surface placeholder:text-brand-300"
           data-testid="student-management-search-input"
         />
 
+        {/*
+          O `<label>` envolve o checkbox de propósito: o alvo clicável passa a
+          ser a linha inteira de 44px, não a caixa de 20px. É o que mantém o
+          NFR-47 depois que a regra global de altura mínima deixou de deformar
+          checkboxes.
+        */}
         <label className="flex min-h-touch items-center gap-2 text-sm text-on-surface">
           <input
             type="checkbox"
@@ -142,10 +152,12 @@ export function StudentManagement({ students, classes }: StudentManagementProps)
         </label>
       </div>
 
+      {confirmation !== null && (
+        <Alert tone="success" data-testid="student-management-confirmation">{confirmation}</Alert>
+      )}
+
       {error !== undefined && dialog.kind === 'none' && (
-        <p role="alert" className="text-sm font-medium text-danger">
-          {error}
-        </p>
+        <Alert data-testid="student-management-error">{error}</Alert>
       )}
 
       {visible.length === 0 ? (
@@ -161,24 +173,23 @@ export function StudentManagement({ students, classes }: StudentManagementProps)
       ) : (
         <ul className="flex flex-col gap-2" data-testid="student-management-list">
           {visible.map((student) => (
-            <li
+            <Card
+              as="li"
+              row
               key={student.id}
-              className="flex flex-col gap-3 rounded-xl border border-border p-4"
               data-testid={`student-management-row-${student.id}`}
             >
               {/* U3 — o nome leva à ficha, onde estão o histórico e a
                   situação por mês (US-06). */}
               <Link
                 href={`/students/${student.id}`}
-                className="flex flex-col gap-0.5"
+                className="flex flex-col gap-0.5 md:min-w-0 md:flex-1 md:flex-row md:items-baseline md:gap-3"
                 data-testid={`student-management-profile-link-${student.id}`}
               >
-                <span className="text-lg font-medium text-on-surface">
+                <span className="text-body font-medium text-on-surface">
                   {student.name}
                   {!student.active && (
-                    <span className="ml-2 rounded bg-surface-muted px-2 py-0.5 text-xs text-on-surface-muted">
-                      inativo
-                    </span>
+                    <Badge className="ml-2" data-testid="student-management-badge">inativo</Badge>
                   )}
                 </span>
                 <span className="text-sm text-on-surface-muted">
@@ -186,11 +197,23 @@ export function StudentManagement({ students, classes }: StudentManagementProps)
                 </span>
               </Link>
 
-              <div className="flex flex-wrap gap-2">
+              {/*
+                ⚠️ "Matricular" é `ghost`, não `accent`, e isso é deliberado.
+
+                O coral é reservado à ação principal da tela (globals.css:18).
+                Repetido em cada linha, ele deixava oito botões coral visíveis
+                de uma vez — sete aqui mais o "Novo aluno" — e o olho perdia a
+                referência de onde está a ação primária.
+
+                Além disso, "Matricular" não é mais importante que "Editar"
+                para um aluno específico: são três caminhos equivalentes. Quem
+                dita a hierarquia é a tela, e a tela é de consulta e cadastro.
+              */}
+              <div className="flex flex-wrap gap-2 md:shrink-0 md:flex-nowrap">
                 {student.active && (
                   <Button
                     type="button"
-                    variant="accent"
+                    variant="ghost"
                     onClick={() => setDialog({ kind: 'enroll', student })}
                     data-testid={`student-management-enroll-button-${student.id}`}
                   >
@@ -222,14 +245,14 @@ export function StudentManagement({ students, classes }: StudentManagementProps)
                     type="button"
                     variant="ghost"
                     disabled={isPending}
-                    onClick={() => run(() => reactivateStudentAction(student.id))}
+                    onClick={() => run(() => reactivateStudentAction(student.id), ` voltou a ficar ativo.`)}
                     data-testid={`student-management-reactivate-button-${student.id}`}
                   >
                     Reativar
                   </Button>
                 )}
               </div>
-            </li>
+            </Card>
           ))}
         </ul>
       )}
@@ -241,7 +264,7 @@ export function StudentManagement({ students, classes }: StudentManagementProps)
         onClose={close}
         data-testid="student-management-create-modal"
       >
-        <ActionForm action={(formData) => run(() => createStudentAction(formData))} noValidate>
+        <ActionForm action={(formData) => run(() => createStudentAction(formData), 'Aluno cadastrado.')} noValidate>
           <StudentForm
             error={error}
             isPending={isPending}
@@ -260,7 +283,7 @@ export function StudentManagement({ students, classes }: StudentManagementProps)
       >
         {dialog.kind === 'edit' && (
           <ActionForm
-            action={(formData) => run(() => updateStudentAction(dialog.student.id, formData))}
+            action={(formData) => run(() => updateStudentAction(dialog.student.id, formData), 'Dados do aluno atualizados.')}
             noValidate
           >
             <StudentForm
@@ -285,7 +308,7 @@ export function StudentManagement({ students, classes }: StudentManagementProps)
           <ActionForm
             action={(formData) => {
               formData.set('studentId', dialog.student.id)
-              return run(() => deactivateStudentAction(formData))
+              return run(() => deactivateStudentAction(formData), 'Aluno inativado. O histórico de pagamentos foi preservado.')
             }}
             className="flex flex-col gap-4"
           >
@@ -305,9 +328,7 @@ export function StudentManagement({ students, classes }: StudentManagementProps)
             </p>
 
             {error !== undefined && (
-              <p role="alert" className="text-sm font-medium text-danger">
-                {error}
-              </p>
+              <Alert data-testid="student-management-error-2">{error}</Alert>
             )}
 
             <div className="flex gap-2">

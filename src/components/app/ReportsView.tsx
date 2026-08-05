@@ -2,6 +2,7 @@ import Link from 'next/link'
 
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Money } from '@/components/ui/Money'
+import { PageHeader } from '@/components/ui/PageHeader'
 import type { ClassRevenue, DelinquentEntry, ExemptStudent } from '@/lib/actions/reports'
 import type { PeriodComparison } from '@/lib/domain/reporting'
 
@@ -55,10 +56,7 @@ export function ReportsView({
 }: ReportsViewProps) {
   return (
     <div className="flex flex-col gap-section" data-testid="reports-view">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-title font-bold text-on-surface">Relatórios</h1>
-        <p className="text-on-surface-muted">{monthLabel}</p>
-      </header>
+      <PageHeader title="Relatórios" meta={<p className="text-on-surface-muted">{monthLabel}</p>} />
 
       {/* ---- 1. Resultado ---- */}
       <section className="flex flex-col gap-2" aria-labelledby="result-heading">
@@ -121,7 +119,7 @@ export function ReportsView({
             {byClass.map((item) => (
               <li
                 key={item.classId}
-                className="flex items-center justify-between rounded-lg border border-border px-4 py-3"
+                className="flex items-center justify-between rounded-card border border-border bg-surface px-4 py-3"
                 data-testid={`reports-class-${item.classId}`}
               >
                 <span className="text-on-surface">{item.className}</span>
@@ -154,7 +152,7 @@ export function ReportsView({
             {delinquency.map((entry) => (
               <li
                 key={entry.enrollmentId}
-                className="flex flex-col gap-1 rounded-lg border border-border px-4 py-3"
+                className="flex flex-col gap-1 rounded-card border border-border bg-surface px-4 py-3"
                 data-testid={`reports-delinquent-${entry.enrollmentId}`}
               >
                 <div className="flex items-center justify-between gap-3">
@@ -206,7 +204,7 @@ export function ReportsView({
             Nenhum aluno isento neste mês.
           </p>
         ) : (
-          <div className="rounded-lg border border-border px-4 py-3" data-testid="reports-exempt">
+          <div className="rounded-card border border-border bg-surface px-4 py-3" data-testid="reports-exempt">
             <p className="text-on-surface">
               {exempt.total} {exempt.total === 1 ? 'aluno isento' : 'alunos isentos'}
             </p>
@@ -286,7 +284,7 @@ function PeriodColumn({
   readonly testId: string
 }) {
   return (
-    <div className="flex flex-col gap-1 rounded-lg border border-border p-3" data-testid={testId}>
+    <div className="flex flex-col gap-1 rounded-card border border-border bg-surface p-3" data-testid={testId}>
       <p className="text-sm font-medium text-on-surface">{label}</p>
       <p className="text-sm text-on-surface-muted">
         Recebido <Money cents={figures.income} data-testid={`${testId}-income`} />

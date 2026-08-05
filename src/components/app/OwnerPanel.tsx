@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { LinkButton } from '@/components/ui/LinkButton'
 import { DueTodayList } from './DueTodayList'
 import type { DueToday } from '@/lib/actions/reports'
 
@@ -25,9 +25,9 @@ interface OwnerPanelProps {
 
 export function OwnerPanel({ dues, referenceMonth }: OwnerPanelProps) {
   return (
-    <div className="flex flex-col gap-6" data-testid="owner-panel">
+    <div className="flex flex-col gap-section" data-testid="owner-panel">
       <section className="flex flex-col gap-3" aria-labelledby="dues-heading">
-        <h2 id="dues-heading" className="text-lg font-semibold text-on-surface">
+        <h2 id="dues-heading" className="text-section font-bold text-on-surface">
           Vencimentos de hoje
         </h2>
 
@@ -35,7 +35,7 @@ export function OwnerPanel({ dues, referenceMonth }: OwnerPanelProps) {
       </section>
 
       <section className="flex flex-col gap-3" aria-labelledby="shortcuts-heading">
-        <h2 id="shortcuts-heading" className="text-lg font-semibold text-on-surface">
+        <h2 id="shortcuts-heading" className="text-section font-bold text-on-surface">
           Atalhos
         </h2>
 
@@ -44,13 +44,9 @@ export function OwnerPanel({ dues, referenceMonth }: OwnerPanelProps) {
           de destaque. O dono está em pé, com o pai do aluno esperando — este
           botão não pode disputar atenção com "gerenciar acessos".
         */}
-        <Link
-          href="/payments/new"
-          className="inline-flex min-h-touch items-center justify-center rounded-lg bg-accent px-5 text-base font-medium text-on-accent hover:bg-accent-300"
-          data-testid="owner-panel-payment-shortcut"
-        >
+        <LinkButton href="/payments/new" variant="accent" fullWidth data-testid="owner-panel-payment-shortcut">
           Lançar pagamento
-        </Link>
+        </LinkButton>
 
         <div className="flex flex-wrap gap-2">
           {[
@@ -61,14 +57,9 @@ export function OwnerPanel({ dues, referenceMonth }: OwnerPanelProps) {
             { href: '/users', label: 'Acessos', testId: 'owner-panel-users-link' },
             { href: '/branches', label: 'Unidades', testId: 'owner-panel-branches-link' },
           ].map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="inline-flex min-h-touch items-center rounded-lg border border-border-strong px-4 text-sm font-medium text-primary hover:bg-brand-50"
-              data-testid={item.testId}
-            >
+            <LinkButton key={item.href} href={item.href} variant="ghost" data-testid={item.testId}>
               {item.label}
-            </Link>
+            </LinkButton>
           ))}
         </div>
       </section>

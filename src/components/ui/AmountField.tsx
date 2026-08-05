@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react'
 
+import { Callout } from '@/components/ui/Callout'
 import { formatBRL, parseCents } from '@/lib/domain/money'
 
 /**
@@ -148,13 +149,10 @@ export function AmountField({
         difícil com o responsável depois.
       */}
       {effectiveNoticeMonth !== undefined && (
-        <p
-          className="rounded-lg bg-surface-muted px-3 py-2 text-sm text-on-surface"
-          data-testid={`${testId}-effective-notice`}
-        >
+        <Callout data-testid={`${testId}-effective-notice`}>
           O novo valor passa a valer em 1º de {effectiveNoticeMonth}. O mês atual continua com o
           valor vigente.
-        </p>
+        </Callout>
       )}
     </div>
   )

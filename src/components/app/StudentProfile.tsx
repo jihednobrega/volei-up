@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 
@@ -13,6 +12,7 @@ import { Field } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Money } from '@/components/ui/Money'
+import { PageHeader } from '@/components/ui/PageHeader'
 import { reversePaymentAction } from '@/lib/actions/payments'
 import type { PaymentDetail } from '@/lib/db/payments'
 import type { MonthSettlement } from '@/lib/actions/payments'
@@ -87,17 +87,17 @@ export function StudentProfile({ student, enrollments, payments }: StudentProfil
 
   return (
     <div className="flex flex-col gap-section" data-testid="student-profile">
-      <header className="flex flex-col gap-1">
-        <Link href="/students" className="text-sm text-on-surface-muted underline">
-          Voltar para alunos
-        </Link>
-        <h1 className="text-title font-bold text-on-surface">
-          {student.name}
-          {!student.active && (
-            <Badge className="ml-2" data-testid="student-profile-badge">inativo</Badge>
-          )}
-        </h1>
-      </header>
+      <PageHeader
+        back={{ href: '/students', label: 'Voltar para alunos' }}
+        title={
+          <>
+            {student.name}
+            {!student.active && (
+              <Badge className="ml-2" data-testid="student-profile-badge">inativo</Badge>
+            )}
+          </>
+        }
+      />
 
       {/* ---- Situação por mês, por matrícula ---- */}
       {enrollments.map((enrollment) => (
@@ -118,7 +118,7 @@ export function StudentProfile({ student, enrollments, payments }: StudentProfil
             {enrollment.months.map((month) => (
               <li
                 key={month.month.toISOString()}
-                className="flex items-center justify-between rounded-lg border border-border px-4 py-3"
+                className="flex items-center justify-between rounded-card border border-border bg-surface px-4 py-3"
                 data-testid={`student-profile-month-${enrollment.id}-${month.month.toISOString().slice(0, 7)}`}
               >
                 <span className="text-on-surface">{formatMonth(month.month)}</span>
@@ -314,7 +314,7 @@ function PaymentRow({
   return (
     <li
       className={[
-        'flex flex-col gap-2 rounded-lg border border-border px-4 py-3',
+        'flex flex-col gap-2 rounded-card border border-border bg-surface px-4 py-3',
         isReversed ? 'opacity-70' : '',
       ].join(' ')}
       data-testid={`student-profile-payment-${payment.id}`}

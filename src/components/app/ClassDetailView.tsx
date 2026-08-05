@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation'
 
 import { Button } from '@/components/ui/Button'
 import { Alert } from '@/components/ui/Alert'
+import { Callout } from '@/components/ui/Callout'
+import { PageHeader } from '@/components/ui/PageHeader'
 import { useConfirmation } from '@/lib/use-confirmation'
 import { ActionForm } from '@/components/ui/ActionForm'
 import { Field } from '@/components/ui/Field'
@@ -100,22 +102,22 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
 
   return (
     <div className="flex flex-col gap-section" data-testid="class-detail">
-      <header className="flex flex-col gap-1">
-        <Link href="/classes" className="text-sm text-on-surface-muted underline">
-          Voltar para turmas
-        </Link>
+      <PageHeader
+        title={classDetail.name}
+        back={{ href: '/classes', label: 'Voltar para turmas' }}
+        meta={
+          <>
+            <p className="text-on-surface-muted">
+              {formatWeekdayList(days)} · {classDetail.schedule}
+            </p>
 
-        <h1 className="text-title font-bold text-on-surface">{classDetail.name}</h1>
-
-        <p className="text-on-surface-muted">
-          {formatWeekdayList(days)} · {classDetail.schedule}
-        </p>
-
-        <p className="text-sm text-on-surface-muted">
-          {classDetail.teacherName ?? 'Sem professor'}
-          {classDetail.level !== null && ` · ${classDetail.level}`}
-        </p>
-      </header>
+            <p className="text-sm text-on-surface-muted">
+              {classDetail.teacherName ?? 'Sem professor'}
+              {classDetail.level !== null && ` · ${classDetail.level}`}
+            </p>
+          </>
+        }
+      />
 
       {/* ---- 1. Listas por dia ---- */}
       <section className="flex flex-col gap-2">
@@ -161,7 +163,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
             {classDetail.prices.map((tier) => (
               <li
                 key={tier.dayCount}
-                className="flex items-center justify-between rounded-lg border border-border px-4 py-3"
+                className="flex items-center justify-between rounded-card border border-border bg-surface px-4 py-3"
                 data-testid={`class-detail-price-${tier.dayCount}`}
               >
                 <span className="text-on-surface">
@@ -174,13 +176,10 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
         )}
 
         {missing.length > 0 && (
-          <p
-            className="rounded-lg bg-surface-muted px-3 py-2 text-sm text-on-surface"
-            data-testid="class-detail-missing-prices"
-          >
+          <Callout data-testid="class-detail-missing-prices">
             Falta o valor para {missing.join(' e ')}{' '}
             {missing.length === 1 && missing[0] === 1 ? 'dia' : 'dias'} por semana.
-          </p>
+          </Callout>
         )}
       </section>
 

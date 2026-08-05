@@ -12,6 +12,11 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import type { Role } from '@prisma/client'
 import { Button } from '@/components/ui/Button'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { Badge } from '@/components/ui/Badge'
+import { Alert } from '@/components/ui/Alert'
+import { Card } from '@/components/ui/Card'
+import { useConfirmation } from '@/lib/use-confirmation'
 import { ActionForm } from '@/components/ui/ActionForm'
 import { Field } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
@@ -56,13 +61,14 @@ export function UserManagement({ users, branches }: UserManagementProps) {
   const [dialog, setDialog] = useState<Dialog>({ kind: 'none' })
   const [error, setError] = useState<string | undefined>(undefined)
   const [isPending, startTransition] = useTransition()
+  const [confirmation, notify] = useConfirmation()
 
   function close() {
     setDialog({ kind: 'none' })
     setError(undefined)
   }
 
-  function run(action: () => Promise<{ ok: boolean; error?: string }>) {
+  function run(action: () => Promise<{ ok: boolean; error?: string }>, done?: string) {
     setError(undefined)
     startTransition(async () => {
       const result = await action()
@@ -71,23 +77,29 @@ export function UserManagement({ users, branches }: UserManagementProps) {
         return
       }
       close()
+      if (done !== undefined) notify(done)
       router.refresh()
     })
   }
 
   return (
-    <div className="flex flex-col gap-5" data-testid="user-management">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-on-surface">Acessos</h1>
-        <Button
-          type="button"
-          variant="accent"
-          onClick={() => setDialog({ kind: 'create' })}
-          data-testid="user-management-new-button"
-        >
-          Novo professor
-        </Button>
-      </div>
+    <div className="flex flex-col gap-loose" data-testid="user-management">
+      {confirmation !== null && (
+        <Alert tone="success" data-testid="user-management-confirmation">{confirmation}</Alert>
+      )}
+      <PageHeader
+        title="Acessos"
+        action={
+          <Button
+            type="button"
+            variant="accent"
+            onClick={() => setDialog({ kind: 'create' })}
+            data-testid="user-management-new-button"
+          >
+            Novo professor
+          </Button>
+        }
+      />
 
       {users.length === 0 ? (
         <EmptyState
@@ -98,25 +110,24 @@ export function UserManagement({ users, branches }: UserManagementProps) {
       ) : (
         <ul className="flex flex-col gap-2" data-testid="user-management-list">
           {users.map((user) => (
-            <li
+            <Card
+              as="li"
+              row
               key={user.id}
-              className="flex flex-col gap-3 rounded-xl border border-border p-4"
               data-testid={`user-management-row-${user.id}`}
             >
-              <div className="flex flex-col gap-0.5">
+              <div className="flex flex-col gap-0.5 md:min-w-0 md:flex-1 md:flex-row md:items-baseline md:gap-3">
                 <p className="font-medium text-on-surface">
                   {user.name}
                   {!user.active && (
-                    <span className="ml-2 rounded bg-surface-muted px-2 py-0.5 text-xs text-on-surface-muted">
-                      inativo
-                    </span>
+                    <Badge className="ml-2" data-testid="user-management-badge">inativo</Badge>
                   )}
                 </p>
                 <p className="text-sm text-on-surface-muted">{user.email}</p>
                 <p className="text-sm text-on-surface-muted">{ROLE_LABEL[user.role]}</p>
               </div>
 
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 md:shrink-0 md:flex-nowrap">
                 {user.role === 'TEACHER' && (
                   <Button
                     type="button"
@@ -137,7 +148,7 @@ export function UserManagement({ users, branches }: UserManagementProps) {
                   {user.active ? 'Desativar' : 'Reativar'}
                 </Button>
               </div>
-            </li>
+            </Card>
           ))}
         </ul>
       )}
@@ -150,7 +161,7 @@ export function UserManagement({ users, branches }: UserManagementProps) {
         data-testid="user-management-create-modal"
       >
         <ActionForm
-          action={(formData) => run(() => createTeacherAction(formData))}
+          action={(formData) => run(() => createTeacherAction(formData), 'Acesso criado. A senha provisória precisa ser trocada no primeiro acesso.')}
           className="flex flex-col gap-4"
           noValidate
         >
@@ -199,9 +210,7 @@ export function UserManagement({ users, branches }: UserManagementProps) {
           </fieldset>
 
           {error !== undefined && (
-            <p role="alert" className="text-sm font-medium text-danger">
-              {error}
-            </p>
+            <Alert data-testid="user-management-error">{error}</Alert>
           )}
 
           <Button
@@ -227,7 +236,7 @@ export function UserManagement({ users, branches }: UserManagementProps) {
           <ActionForm
             action={(formData) => {
               formData.set('userId', dialog.user.id)
-              return run(() => resetTeacherPasswordAction(formData))
+              return run(() => resetTeacherPasswordAction(formData), 'Senha redefinida.')
             }}
             className="flex flex-col gap-4"
             noValidate
@@ -247,9 +256,7 @@ export function UserManagement({ users, branches }: UserManagementProps) {
             />
 
             {error !== undefined && (
-              <p role="alert" className="text-sm font-medium text-danger">
-                {error}
-              </p>
+              <Alert data-testid="user-management-error-2">{error}</Alert>
             )}
 
             <Button
@@ -277,7 +284,7 @@ export function UserManagement({ users, branches }: UserManagementProps) {
             action={(formData) => {
               formData.set('userId', dialog.user.id)
               formData.set('active', String(!dialog.user.active))
-              return run(() => toggleUserActiveAction(formData))
+              return run(() => toggleUserActiveAction(formData), 'Acesso atualizado.')
             }}
             className="flex flex-col gap-4"
           >
@@ -295,9 +302,7 @@ export function UserManagement({ users, branches }: UserManagementProps) {
             </p>
 
             {error !== undefined && (
-              <p role="alert" className="text-sm font-medium text-danger">
-                {error}
-              </p>
+              <Alert data-testid="user-management-error-3">{error}</Alert>
             )}
 
             <div className="flex gap-2">

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { SelectField } from '@/components/ui/SelectField'
 import { Alert } from '@/components/ui/Alert'
 import { Card } from '@/components/ui/Card'
+import { PageHeader } from '@/components/ui/PageHeader'
 import { useConfirmation } from '@/lib/use-confirmation'
 import { ActionForm } from '@/components/ui/ActionForm'
 import { Field } from '@/components/ui/Field'
@@ -92,17 +93,19 @@ export function ExpenseManagement({
 
   return (
     <div className="flex flex-col gap-loose" data-testid="expense-management">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-title font-bold text-on-surface">Despesas</h1>
-        <Button
-          type="button"
-          variant="accent"
-          onClick={() => setDialog({ kind: 'create' })}
-          data-testid="expense-management-new-button"
-        >
-          Nova despesa
-        </Button>
-      </div>
+      <PageHeader
+        title="Despesas"
+        action={
+          <Button
+            type="button"
+            variant="accent"
+            onClick={() => setDialog({ kind: 'create' })}
+            data-testid="expense-management-new-button"
+          >
+            Nova despesa
+          </Button>
+        }
+      />
 
       {/* ---- Resultado do período ---- */}
       <section

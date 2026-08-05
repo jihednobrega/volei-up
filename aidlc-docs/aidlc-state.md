@@ -6,7 +6,7 @@
 - **Project Type**: Greenfield
 - **Start Date**: 2026-07-31T19:04:51Z
 - **Current Stage**: Cycle 1 CONSTRUCTION complete (Build and Test done). Cycle 2 (UI/UX redesign)
-  in CONSTRUCTION — Code Generation, U5 of 4 complete, U6 next
+  in CONSTRUCTION — Code Generation, U5 and U6 of 4 complete, U7 next
 - **U3**: ✅ **COMPLETE** — Functional Design and Code Generation approved 2026-08-01
 - **U4**: ✅ Functional Design approved · Code Generation executed, pending approval
 - **ALL FOUR UNITS WRITTEN** — 43 of 47 U4 plan items done; the 4 remaining need a provisioned database
@@ -310,3 +310,48 @@ cannot build defeats that purpose regardless of which unit's label is on it. Ame
 a follow-up commit) was safe because `4418008` was never pushed and is this session's only commit
 touching these files.
 
+#### U6 — Kit de componentes
+
+**Status**: ✅ **COMPLETE**. All 9 primitives existed from the prior session; the gap was
+adoption, not creation. Closed it:
+
+- **`Card`**: fixed the "2 raios divergentes" defect the audit named explicitly — 6 list-row
+  blocks using `rounded-lg` (mismatched with `Card`'s `rounded-card`) and missing `bg-surface`,
+  in `ClassDetailView.tsx`, `ReportsView.tsx` (×4) and `StudentProfile.tsx` (×2), corrected to
+  `rounded-card border border-border bg-surface`. Did **not** force these into the `<Card>`
+  component itself — they're always-horizontal 2-column value rows, while `Card`'s `row` prop is
+  specifically `md:flex-row` (the U7 desktop-density pattern); wrapping them in `Card` would
+  either break their mobile layout or require extending the component's API for a one-off case.
+  The 6 files that already needed `Card`'s actual stacked-panel layout (`StudentManagement`,
+  `ExpenseManagement`, `ClassManagement`, `UserManagement`, `BranchManagement`, `DueTodayList`)
+  were already adopted from the prior session.
+- **`Callout`**: was a zero-usage orphan. Adopted at the 4 genuine "nota contextual" sites the
+  audit's own file list implies (`ChangePasswordForm`, `BranchManagement`, `ClassDetailView`,
+  `AmountField`). Left `BillingMessageForm`'s message preview and `EnrollmentModal`'s conflict
+  list alone — the former is quoted rendered content, not a toned note, and the latter is a `<li>`
+  in a list, not a singular block; forcing either into `Callout` would be a semantic mismatch.
+- **`TextareaField`**: was a zero-usage orphan. Adopted in `BillingMessageForm.tsx`, replacing
+  the raw `<textarea>` that the component's own doc comment says was "the only field in the
+  system without `min-h-touch`" and accessible error wiring. Kept `data-testid="billing-message-input"`
+  identical — `BillingMessageForm.test.tsx` asserts against it directly.
+- **`PageHeader`**: was a zero-usage orphan despite the audit naming 9 duplicate headers.
+  Adopted in all 9: the 6 "title + action" list screens (`StudentManagement`, `ClassManagement`,
+  `UserManagement`, `BranchManagement`, `ExpenseManagement`, `ReportsView`) and 3 "back + title"
+  detail screens (`ClassDetailView`, `StudentProfile`, `BillingMessageForm`) plus the attendance
+  list route and both `PaymentLauncher` steps, which use `title`-only since their "back" is a
+  stateful `Button`, not a `Link` — `PageHeader`'s `back` prop is for real navigation.
+- **`LinkButton`**: had exactly 1 usage (`DueTodayList`'s WhatsApp link) against an audit target
+  of 6. Closed the two genuine matches from the audit's own file list that fit an existing
+  variant without visual distortion — `OwnerPanel.tsx:49` (the primary "Lançar pagamento" CTA,
+  now `variant="accent" fullWidth`) and `OwnerPanel.tsx:67` (the 6-shortcut row, now
+  `variant="ghost"`), which also closes the audit's noted hover-divergence bonus
+  (`hover:bg-accent-300` unified to the standard `hover:bg-accent-500` via the shared variant).
+  Left `ClassDetailView`'s weekday-pill links and `TeacherPanel`'s class row untouched — neither
+  matches any of the four `ButtonVariant`s (`primary`/`accent`/`ghost`/`danger`) without
+  overriding several classes, which would defeat the point of sharing a variant.
+
+**Verification**: `pnpm typecheck`, `pnpm lint`, `pnpm test` (582/582) all green.
+
+**Commit**: `feat(u6): kit de componentes`.
+
+**Status**: ✅ Units Generation completed, pending approval. INCEPTION phase of cycle 2 complete.

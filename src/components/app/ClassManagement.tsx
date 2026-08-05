@@ -5,6 +5,11 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 
 import { Button } from '@/components/ui/Button'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { SelectField } from '@/components/ui/SelectField'
+import { Badge } from '@/components/ui/Badge'
+import { Alert } from '@/components/ui/Alert'
+import { Card } from '@/components/ui/Card'
 import { ActionForm } from '@/components/ui/ActionForm'
 import { Field } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
@@ -69,18 +74,20 @@ export function ClassManagement({ classes, teachers }: ClassManagementProps) {
   }
 
   return (
-    <div className="flex flex-col gap-5" data-testid="class-management">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-on-surface">Turmas</h1>
-        <Button
-          type="button"
-          variant="accent"
-          onClick={() => setDialog({ kind: 'create' })}
-          data-testid="class-management-new-button"
-        >
-          Nova turma
-        </Button>
-      </div>
+    <div className="flex flex-col gap-loose" data-testid="class-management">
+      <PageHeader
+        title="Turmas"
+        action={
+          <Button
+            type="button"
+            variant="accent"
+            onClick={() => setDialog({ kind: 'create' })}
+            data-testid="class-management-new-button"
+          >
+            Nova turma
+          </Button>
+        }
+      />
 
       {classes.length === 0 ? (
         <EmptyState
@@ -91,22 +98,21 @@ export function ClassManagement({ classes, teachers }: ClassManagementProps) {
       ) : (
         <ul className="flex flex-col gap-2" data-testid="class-management-list">
           {classes.map((classItem) => (
-            <li
+            <Card
+              as="li"
+              row
               key={classItem.id}
-              className="flex flex-col gap-3 rounded-xl border border-border p-4"
               data-testid={`class-management-row-${classItem.id}`}
             >
               <Link
                 href={`/classes/${classItem.id}`}
-                className="flex flex-col gap-0.5"
+                className="flex flex-col gap-0.5 md:min-w-0 md:flex-1 md:flex-row md:items-baseline md:gap-3"
                 data-testid={`class-management-link-${classItem.id}`}
               >
-                <span className="text-lg font-medium text-on-surface">
+                <span className="text-body font-medium text-on-surface">
                   {classItem.name}
                   {!classItem.active && (
-                    <span className="ml-2 rounded bg-surface-muted px-2 py-0.5 text-xs text-on-surface-muted">
-                      inativa
-                    </span>
+                    <Badge className="ml-2" data-testid="class-management-badge">inativa</Badge>
                   )}
                 </span>
 
@@ -121,7 +127,7 @@ export function ClassManagement({ classes, teachers }: ClassManagementProps) {
                 </span>
               </Link>
 
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 md:shrink-0 md:flex-nowrap">
                 <Button
                   type="button"
                   variant="ghost"
@@ -131,7 +137,7 @@ export function ClassManagement({ classes, teachers }: ClassManagementProps) {
                   {classItem.active ? 'Desativar' : 'Reativar'}
                 </Button>
               </div>
-            </li>
+            </Card>
           ))}
         </ul>
       )}
@@ -189,34 +195,24 @@ export function ClassManagement({ classes, teachers }: ClassManagementProps) {
             data-testid="class-management-create-days"
           />
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="class-teacher" className="text-sm font-medium text-on-surface">
-              Professor
-            </label>
-            <select
-              id="class-teacher"
-              name="teacherId"
-              defaultValue=""
-              disabled={isPending}
-              className="min-h-touch w-full rounded-lg border border-border-strong bg-surface px-3 text-base text-on-surface"
-              data-testid="class-management-create-teacher-select"
-            >
-              <option value="">Sem professor por enquanto</option>
-              {teachers.map((teacher) => (
-                <option key={teacher.id} value={teacher.id}>
-                  {teacher.name}
-                </option>
-              ))}
-            </select>
-            <p className="text-sm text-on-surface-muted">
-              Só o professor definido aqui vê a lista de chamada desta turma.
-            </p>
-          </div>
+          <SelectField
+            label="Professor"
+            name="teacherId"
+            defaultValue=""
+            disabled={isPending}
+            hint="Só o professor definido aqui vê a lista de chamada desta turma."
+            data-testid="class-management-create-teacher-select"
+          >
+            <option value="">Sem professor por enquanto</option>
+            {teachers.map((teacher) => (
+              <option key={teacher.id} value={teacher.id}>
+                {teacher.name}
+              </option>
+            ))}
+          </SelectField>
 
           {error !== undefined && (
-            <p role="alert" className="text-sm font-medium text-danger">
-              {error}
-            </p>
+            <Alert data-testid="class-management-error">{error}</Alert>
           )}
 
           <Button
@@ -263,9 +259,7 @@ export function ClassManagement({ classes, teachers }: ClassManagementProps) {
             </p>
 
             {error !== undefined && (
-              <p role="alert" className="text-sm font-medium text-danger">
-                {error}
-              </p>
+              <Alert data-testid="class-management-error-2">{error}</Alert>
             )}
 
             <div className="flex gap-2">

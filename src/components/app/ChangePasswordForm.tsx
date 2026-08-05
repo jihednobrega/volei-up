@@ -11,6 +11,8 @@
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/Button'
+import { Alert } from '@/components/ui/Alert'
+import { Callout } from '@/components/ui/Callout'
 import { ActionForm } from '@/components/ui/ActionForm'
 import { Field } from '@/components/ui/Field'
 import { changePasswordAction } from '@/lib/actions/auth'
@@ -45,21 +47,18 @@ export function ChangePasswordForm({ required }: ChangePasswordFormProps) {
 
   if (done) {
     return (
-      <p role="status" className="text-center text-on-surface" data-testid="change-password-success">
+      <Alert tone="success" data-testid="change-password-success">
         Senha alterada. Redirecionando…
-      </p>
+      </Alert>
     )
   }
 
   return (
     <ActionForm action={handleSubmit} className="flex w-full flex-col gap-5" noValidate>
       {required && (
-        <p
-          className="rounded-lg bg-surface-muted px-3 py-2 text-sm text-on-surface-muted"
-          data-testid="change-password-required-notice"
-        >
+        <Callout data-testid="change-password-required-notice">
           Por segurança, defina uma senha só sua antes de continuar.
-        </p>
+        </Callout>
       )}
 
       <Field
@@ -93,15 +92,7 @@ export function ChangePasswordForm({ required }: ChangePasswordFormProps) {
         data-testid="change-password-confirmation-input"
       />
 
-      {error !== undefined && (
-        <p
-          role="alert"
-          className="rounded-lg bg-accent-50 px-3 py-2 text-sm font-medium text-danger"
-          data-testid="change-password-error"
-        >
-          {error}
-        </p>
-      )}
+      {error !== undefined && <Alert data-testid="change-password-error">{error}</Alert>}
 
       <Button
         type="submit"
