@@ -86,10 +86,17 @@ export function WeekdayPicker({
               key={day}
               className={[
                 'flex min-h-touch min-w-[3.25rem] cursor-pointer items-center justify-center',
-                'rounded-lg border px-3 text-base font-medium transition-colors',
+                'rounded-control border px-3 text-base font-medium transition-colors',
+                /* ⚠️ SC 2.4.7 (nível A) — o input real é `sr-only`, então o
+                   `:focus-visible` global aplicava o contorno num elemento de
+                   1px invisível. Quem navega por teclado não via onde estava.
+                   `has-[:focus-visible]` traz o anel para o rótulo de 44px,
+                   que é o que a pessoa realmente enxerga. */
+                'has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-500',
+                'has-[:focus-visible]:outline-offset-2',
                 isSelected
                   ? 'border-primary bg-primary text-on-primary'
-                  : 'border-border-strong bg-surface text-on-surface hover:bg-brand-50',
+                  : 'border-border-strong bg-surface text-on-surface hover:bg-surface-muted',
                 disabled ? 'cursor-not-allowed opacity-50' : '',
               ].join(' ')}
               data-testid={`${testId}-option-${day}`}

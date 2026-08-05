@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
 import { EmptyState } from '@/components/ui/EmptyState'
-import { formatBRL } from '@/lib/domain/money'
+import { Money } from '@/components/ui/Money'
 import type { ClassRevenue, DelinquentEntry, ExemptStudent } from '@/lib/actions/reports'
 import type { PeriodComparison } from '@/lib/domain/reporting'
 
@@ -54,19 +54,19 @@ export function ReportsView({
   previousLabel,
 }: ReportsViewProps) {
   return (
-    <div className="flex flex-col gap-6" data-testid="reports-view">
+    <div className="flex flex-col gap-section" data-testid="reports-view">
       <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold text-on-surface">Relatórios</h1>
+        <h1 className="text-title font-bold text-on-surface">Relatórios</h1>
         <p className="text-on-surface-muted">{monthLabel}</p>
       </header>
 
       {/* ---- 1. Resultado ---- */}
       <section className="flex flex-col gap-2" aria-labelledby="result-heading">
-        <h2 id="result-heading" className="text-lg font-semibold text-on-surface">
+        <h2 id="result-heading" className="text-section font-bold text-on-surface">
           Resultado
         </h2>
 
-        <dl className="flex flex-col gap-1 rounded-xl border border-border p-4">
+        <dl className="flex flex-col gap-1 rounded-card border border-border bg-surface p-4 shadow-raised">
           <Row label="Recebido" value={income} testId="reports-income" />
 
           {/*
@@ -84,16 +84,21 @@ export function ReportsView({
 
           <Row label="Gasto" value={spent} testId="reports-spent" />
 
-          <div className="flex items-center justify-between border-t border-border pt-1">
+          {/*
+            Este número é a resposta da tela inteira: fechou positivo ou não.
+            Antes vinha em 16px, o mesmo corpo do rótulo ao lado — exigia
+            procurar. Agora tem peso de placar, com a separação acima em
+            respiro real e borda visível, não 4px sobre uma linha de 1,35:1.
+          */}
+          <div className="mt-base flex items-end justify-between border-t border-border-strong pt-base">
             <dt className="font-medium text-on-surface">Resultado</dt>
-            <dd
-              className={[
-                'font-semibold tabular-nums',
-                result < 0 ? 'text-danger' : 'text-success',
-              ].join(' ')}
-              data-testid="reports-result"
-            >
-              {formatBRL(result)}
+            <dd className="font-bold" data-testid="reports-result">
+              <Money
+                cents={result}
+                size="figure-xl"
+                tone={result < 0 ? 'negative' : 'positive'}
+                data-testid="reports-result-value"
+              />
             </dd>
           </div>
         </dl>
@@ -101,7 +106,7 @@ export function ReportsView({
 
       {/* ---- 2. Receita por turma ---- */}
       <section className="flex flex-col gap-2" aria-labelledby="classes-heading">
-        <h2 id="classes-heading" className="text-lg font-semibold text-on-surface">
+        <h2 id="classes-heading" className="text-section font-bold text-on-surface">
           Receita por turma
         </h2>
 
@@ -125,9 +130,7 @@ export function ReportsView({
                   dono achar que a turma deixou de existir; zero é informação —
                   ninguém pagou.
                 */}
-                <span className="font-medium tabular-nums text-on-surface">
-                  {formatBRL(item.amount)}
-                </span>
+                <Money cents={item.amount} size="figure" data-testid={`reports-class-amount-${item.classId}`} />
               </li>
             ))}
           </ul>
@@ -136,7 +139,7 @@ export function ReportsView({
 
       {/* ---- 3. Inadimplência ---- */}
       <section className="flex flex-col gap-2" aria-labelledby="delinquency-heading">
-        <h2 id="delinquency-heading" className="text-lg font-semibold text-on-surface">
+        <h2 id="delinquency-heading" className="text-section font-bold text-on-surface">
           Inadimplência
         </h2>
 
@@ -176,8 +179,13 @@ export function ReportsView({
                       O valor que falta, não a palavra "pendente" — mesma
                       decisão da ficha do aluno na U3.
                     */}
-                    <span className="font-medium tabular-nums text-warning">
-                      Faltam {formatBRL(month.remaining)}
+                    <span className="font-medium text-warning">
+                      Faltam{' '}
+                      <Money
+                        cents={month.remaining}
+                        tone="pending"
+                        data-testid={`reports-delinquent-remaining-${entry.enrollmentId}-${month.month.toISOString().slice(0, 7)}`}
+                      />
                     </span>
                   </div>
                 ))}
@@ -189,7 +197,7 @@ export function ReportsView({
 
       {/* ---- 4. Isentos ---- */}
       <section className="flex flex-col gap-2" aria-labelledby="exempt-heading">
-        <h2 id="exempt-heading" className="text-lg font-semibold text-on-surface">
+        <h2 id="exempt-heading" className="text-section font-bold text-on-surface">
           Isentos
         </h2>
 
@@ -217,7 +225,7 @@ export function ReportsView({
 
       {/* ---- 5. Comparação ---- */}
       <section className="flex flex-col gap-2" aria-labelledby="comparison-heading">
-        <h2 id="comparison-heading" className="text-lg font-semibold text-on-surface">
+        <h2 id="comparison-heading" className="text-section font-bold text-on-surface">
           Comparação
         </h2>
 
@@ -259,14 +267,8 @@ function Row({
   return (
     <div className="flex items-center justify-between">
       <dt className={muted ? 'text-sm text-on-surface-muted' : 'text-on-surface'}>{label}</dt>
-      <dd
-        className={[
-          'tabular-nums',
-          muted ? 'text-sm text-on-surface-muted' : 'font-medium text-on-surface',
-        ].join(' ')}
-        data-testid={testId}
-      >
-        {formatBRL(value)}
+      <dd className={muted ? 'text-sm text-on-surface-muted' : 'font-medium'}>
+        <Money cents={value} data-testid={testId} />
       </dd>
     </div>
   )
@@ -286,23 +288,24 @@ function PeriodColumn({
   return (
     <div className="flex flex-col gap-1 rounded-lg border border-border p-3" data-testid={testId}>
       <p className="text-sm font-medium text-on-surface">{label}</p>
-      <p className="text-sm tabular-nums text-on-surface-muted">
-        Recebido {formatBRL(figures.income)}
+      <p className="text-sm text-on-surface-muted">
+        Recebido <Money cents={figures.income} data-testid={`${testId}-income`} />
       </p>
-      <p className="text-sm tabular-nums text-on-surface-muted">Gasto {formatBRL(figures.spent)}</p>
-      <p className="text-sm font-medium tabular-nums text-on-surface">
-        {formatBRL(figures.result)}
+      <p className="text-sm text-on-surface-muted">
+        Gasto <Money cents={figures.spent} data-testid={`${testId}-spent`} />
+      </p>
+      <p className="text-sm font-medium text-on-surface">
+        <Money cents={figures.result} data-testid={`${testId}-result`} />
       </p>
 
       {delta !== undefined && delta !== 0 && (
-        <p
-          className={[
-            'text-sm font-medium tabular-nums',
-            delta < 0 ? 'text-danger' : 'text-success',
-          ].join(' ')}
-        >
+        <p className="text-sm font-medium">
           {delta > 0 ? '+' : ''}
-          {formatBRL(delta)}
+          <Money
+            cents={delta}
+            tone={delta < 0 ? 'negative' : 'positive'}
+            data-testid={`${testId}-delta`}
+          />
         </p>
       )}
     </div>

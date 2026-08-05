@@ -45,7 +45,7 @@ export function Field({ label, error, hint, className = '', ...rest }: FieldProp
         aria-describedby={describedBy}
         className={[
           'min-h-touch w-full rounded-lg border bg-surface px-3 text-base text-on-surface',
-          'placeholder:text-brand-300',
+          'placeholder:text-placeholder',
           error !== undefined ? 'border-danger' : 'border-border-strong',
           className,
         ].join(' ')}

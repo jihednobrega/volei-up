@@ -4,10 +4,13 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 
 import { Button } from '@/components/ui/Button'
+import { Alert } from '@/components/ui/Alert'
+import { Card } from '@/components/ui/Card'
+import { LinkButton } from '@/components/ui/LinkButton'
 import { Modal } from '@/components/ui/Modal'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { Money } from '@/components/ui/Money'
 import { billingLinkAction } from '@/lib/actions/billing'
-import { formatBRL } from '@/lib/domain/money'
 import type { DueToday } from '@/lib/actions/reports'
 
 /**
@@ -86,28 +89,24 @@ export function DueTodayList({ dues, referenceMonth }: DueTodayListProps) {
   return (
     <div className="flex flex-col gap-2" data-testid="due-today-list">
       {error !== undefined && (
-        <p role="alert" className="text-sm font-medium text-danger" data-testid="due-today-error">
-          {error}
-        </p>
+        <Alert data-testid="due-today-error">{error}</Alert>
       )}
 
       <ul className="flex flex-col gap-2">
         {dues.map((due) => (
-          <li
+          <Card
+            as="li"
             key={due.enrollmentId}
-            className="flex flex-col gap-3 rounded-xl border border-border p-4"
             data-testid={`due-today-row-${due.enrollmentId}`}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex flex-col gap-0.5">
-                <span className="text-lg font-medium text-on-surface">{due.studentName}</span>
+                <span className="text-body font-medium text-on-surface">{due.studentName}</span>
                 <span className="text-sm text-on-surface-muted">{due.className}</span>
               </div>
 
               <div className="flex flex-col items-end gap-0.5">
-                <span className="font-medium tabular-nums text-on-surface">
-                  {formatBRL(due.amount)}
-                </span>
+                <Money cents={due.amount} size="figure" data-testid={`due-today-amount-${due.enrollmentId}`} />
 
                 {due.settled && (
                   <span
@@ -146,7 +145,7 @@ export function DueTodayList({ dues, referenceMonth }: DueTodayListProps) {
                   Sem telefone — cadastrar
                 </Button>
               ))}
-          </li>
+          </Card>
         ))}
       </ul>
 
@@ -192,17 +191,23 @@ export function DueTodayList({ dues, referenceMonth }: DueTodayListProps) {
                 Abre o WhatsApp do dono. O envio é dele — o sistema não fala
                 com ninguém sozinho, e por isso o rótulo é "Abrir", não
                 "Enviar".
+
+                Continua sendo `<a>`, não botão: é navegação para fora da
+                aplicação, e o `LinkButton` dá a aparência sem trocar a
+                semântica. Antes era um `<a>` estilizado à mão ao lado de um
+                `<Button>` de verdade — dois componentes diferentes no mesmo
+                par de ações, com hover divergente entre si.
               */}
-              <a
+              <LinkButton
                 href={preview.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setPreview(null)}
-                className="inline-flex min-h-touch flex-1 items-center justify-center rounded-lg bg-accent px-5 font-medium text-on-accent hover:bg-accent-300"
+                variant="accent"
+                external
+                fullWidth
+                className="flex-1"
                 data-testid="due-today-preview-open"
               >
                 Abrir WhatsApp
-              </a>
+              </LinkButton>
             </div>
           </div>
         )}

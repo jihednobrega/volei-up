@@ -5,12 +5,15 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 
 import { Button } from '@/components/ui/Button'
+import { Badge } from '@/components/ui/Badge'
+import { StateIcon, MethodIcon } from '@/components/ui/StatusIcon'
+import { Alert } from '@/components/ui/Alert'
 import { ActionForm } from '@/components/ui/ActionForm'
 import { Field } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { Money } from '@/components/ui/Money'
 import { reversePaymentAction } from '@/lib/actions/payments'
-import { formatBRL } from '@/lib/domain/money'
 import type { PaymentDetail } from '@/lib/db/payments'
 import type { MonthSettlement } from '@/lib/actions/payments'
 
@@ -83,17 +86,15 @@ export function StudentProfile({ student, enrollments, payments }: StudentProfil
   }
 
   return (
-    <div className="flex flex-col gap-6" data-testid="student-profile">
+    <div className="flex flex-col gap-section" data-testid="student-profile">
       <header className="flex flex-col gap-1">
         <Link href="/students" className="text-sm text-on-surface-muted underline">
           Voltar para alunos
         </Link>
-        <h1 className="text-xl font-semibold text-on-surface">
+        <h1 className="text-title font-bold text-on-surface">
           {student.name}
           {!student.active && (
-            <span className="ml-2 rounded bg-surface-muted px-2 py-0.5 text-xs text-on-surface-muted">
-              inativo
-            </span>
+            <Badge className="ml-2" data-testid="student-profile-badge">inativo</Badge>
           )}
         </h1>
       </header>
@@ -105,12 +106,10 @@ export function StudentProfile({ student, enrollments, payments }: StudentProfil
           className="flex flex-col gap-2"
           data-testid={`student-profile-enrollment-${enrollment.id}`}
         >
-          <h2 className="text-lg font-semibold text-on-surface">
+          <h2 className="text-section font-bold text-on-surface">
             {enrollment.className}
             {!enrollment.active && (
-              <span className="ml-2 rounded bg-surface-muted px-2 py-0.5 text-xs text-on-surface-muted">
-                encerrada
-              </span>
+              <Badge className="ml-2" data-testid="student-profile-badge-2">encerrada</Badge>
             )}
           </h2>
           <p className="text-sm text-on-surface-muted">{enrollment.schedule}</p>
@@ -132,7 +131,7 @@ export function StudentProfile({ student, enrollments, payments }: StudentProfil
 
       {/* ---- Taxa de matrícula, separada ---- */}
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-on-surface">Taxa de matrícula</h2>
+        <h2 className="text-section font-bold text-on-surface">Taxa de matrícula</h2>
 
         {fees.length === 0 ? (
           <EmptyState
@@ -156,12 +155,10 @@ export function StudentProfile({ student, enrollments, payments }: StudentProfil
 
       {/* ---- Pagamentos ---- */}
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-on-surface">Pagamentos</h2>
+        <h2 className="text-section font-bold text-on-surface">Pagamentos</h2>
 
         {error !== undefined && reversing === null && (
-          <p role="alert" className="text-sm font-medium text-danger">
-            {error}
-          </p>
+          <Alert data-testid="student-profile-error">{error}</Alert>
         )}
 
         {monthly.length === 0 ? (
@@ -201,7 +198,9 @@ export function StudentProfile({ student, enrollments, payments }: StudentProfil
             noValidate
           >
             <p className="text-on-surface">
-              <strong>{formatBRL(reversing.amount)}</strong>
+              <strong>
+                <Money cents={reversing.amount} data-testid="student-profile-reversal-amount" />
+              </strong>
               {reversing.referenceMonth !== null && ` · ${formatMonth(reversing.referenceMonth)}`}
               {` · recebido em ${DATE_FORMATTER.format(reversing.paidAt)}`}
             </p>
@@ -225,9 +224,7 @@ export function StudentProfile({ student, enrollments, payments }: StudentProfil
             />
 
             {error !== undefined && (
-              <p role="alert" className="text-sm font-medium text-danger">
-                {error}
-              </p>
+              <Alert data-testid="student-profile-error-2">{error}</Alert>
             )}
 
             <div className="flex gap-2">
@@ -263,20 +260,44 @@ export function StudentProfile({ student, enrollments, payments }: StudentProfil
  * "Parcial" obriga o dono a abrir para descobrir quanto falta. O valor
  * responde na própria lista, que é onde ele está olhando.
  */
+/**
+ * ⚠️ O ícone acompanha o texto, nunca o substitui (WCAG SC 1.4.1).
+ *
+ * "Pago", "Faltam R$ 50,00" e "Em aberto" continuam escritos por extenso. O
+ * ícone só acelera o reconhecimento numa coluna de doze meses — quem lê por
+ * áudio, quem não distingue cor e quem está sob sol forte recebem a mesma
+ * informação pelo texto.
+ */
 function SettlementLabel({ month }: { readonly month: MonthSettlement }) {
   if (month.settlement === 'SETTLED') {
-    return <span className="text-sm font-medium text-success">Pago</span>
-  }
-
-  if (month.settlement === 'PARTIAL') {
     return (
-      <span className="text-sm font-medium text-warning">
-        Faltam {formatBRL(month.remaining)}
+      <span className="inline-flex items-center gap-1.5 text-sm font-medium text-success">
+        <StateIcon state="settled" />
+        Pago
       </span>
     )
   }
 
-  return <span className="text-sm text-on-surface-muted">Em aberto</span>
+  if (month.settlement === 'PARTIAL') {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-sm font-medium text-warning">
+        <StateIcon state="partial" />
+        Faltam{' '}
+        <Money
+          cents={month.remaining}
+          tone="pending"
+          data-testid={`student-profile-remaining-${month.month.toISOString().slice(0, 7)}`}
+        />
+      </span>
+    )
+  }
+
+  return (
+    <span className="inline-flex items-center gap-1.5 text-sm text-on-surface-muted">
+      <StateIcon state="open" />
+      Em aberto
+    </span>
+  )
 }
 
 function PaymentRow({
@@ -300,20 +321,19 @@ function PaymentRow({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-0.5">
-          <span
-            className={[
-              'font-medium text-on-surface',
-              isReversed ? 'line-through' : '',
-            ].join(' ')}
-          >
-            {formatBRL(payment.amount)}
-          </span>
+          <Money
+            cents={payment.amount}
+            size="figure"
+            className={isReversed ? 'line-through' : ''}
+            data-testid={`student-profile-payment-amount-${payment.id}`}
+          />
 
-          <span className="text-sm text-on-surface-muted">
+          <span className="inline-flex items-center gap-1.5 text-sm text-on-surface-muted">
             {showMonth && payment.referenceMonth !== null
               ? `${formatMonth(payment.referenceMonth)} · `
               : ''}
-            {DATE_FORMATTER.format(payment.paidAt)} · {METHOD_LABEL[payment.method]}
+            {DATE_FORMATTER.format(payment.paidAt)} ·<MethodIcon method={payment.method} />
+            {METHOD_LABEL[payment.method]}
           </span>
 
           <span className="text-sm text-on-surface-muted">{payment.className}</span>

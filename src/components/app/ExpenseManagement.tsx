@@ -4,18 +4,22 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 
 import { Button } from '@/components/ui/Button'
+import { SelectField } from '@/components/ui/SelectField'
+import { Alert } from '@/components/ui/Alert'
+import { Card } from '@/components/ui/Card'
+import { useConfirmation } from '@/lib/use-confirmation'
 import { ActionForm } from '@/components/ui/ActionForm'
 import { Field } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { AmountField } from '@/components/ui/AmountField'
+import { Money } from '@/components/ui/Money'
 import {
   createCategoryAction,
   createExpenseAction,
   deleteExpenseAction,
   updateExpenseAction,
 } from '@/lib/actions/expenses'
-import { formatBRL } from '@/lib/domain/money'
 import type { CategoryDetail } from '@/lib/db/expense-categories'
 import type { ExpenseDetail } from '@/lib/db/expenses'
 import type { PeriodSummary } from '@/lib/actions/expenses'
@@ -63,13 +67,14 @@ export function ExpenseManagement({
   const [dialog, setDialog] = useState<Dialog>({ kind: 'none' })
   const [error, setError] = useState<string | undefined>(undefined)
   const [isPending, startTransition] = useTransition()
+  const [confirmation, notify] = useConfirmation()
 
   function close() {
     setDialog({ kind: 'none' })
     setError(undefined)
   }
 
-  function run(action: () => Promise<{ ok: boolean; error?: string }>) {
+  function run(action: () => Promise<{ ok: boolean; error?: string }>, done?: string) {
     setError(undefined)
     startTransition(async () => {
       const result = await action()
@@ -78,6 +83,7 @@ export function ExpenseManagement({
         return
       }
       close()
+      if (done !== undefined) notify(done)
       router.refresh()
     })
   }
@@ -85,9 +91,9 @@ export function ExpenseManagement({
   const isNegative = summary.result < 0
 
   return (
-    <div className="flex flex-col gap-5" data-testid="expense-management">
+    <div className="flex flex-col gap-loose" data-testid="expense-management">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-on-surface">Despesas</h1>
+        <h1 className="text-title font-bold text-on-surface">Despesas</h1>
         <Button
           type="button"
           variant="accent"
@@ -100,7 +106,7 @@ export function ExpenseManagement({
 
       {/* ---- Resultado do período ---- */}
       <section
-        className="flex flex-col gap-2 rounded-xl border border-border p-4"
+        className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4 shadow-raised"
         data-testid="expense-management-summary"
       >
         <h2 className="text-sm font-medium text-on-surface-muted">{monthLabel}</h2>
@@ -112,45 +118,52 @@ export function ExpenseManagement({
           O rótulo mudou junto. "Recebido" descrevia a visão de caixa e
           passaria a mentir; "Receita do mês" é o que o número virou.
         */}
+        {/*
+          `tabular-nums` em toda a coluna não é preferência tipográfica: são
+          três valores empilhados verticalmente para serem comparados, e sem
+          dígitos de largura fixa eles não alinham — a vírgula de um cai sob
+          o algarismo do outro.
+        */}
         <dl className="flex flex-col gap-1">
           <div className="flex justify-between">
             <dt className="text-on-surface">Receita do mês</dt>
-            <dd className="font-medium text-on-surface" data-testid="expense-summary-income">
-              {formatBRL(summary.income)}
+            <dd className="font-medium">
+              <Money cents={summary.income} data-testid="expense-summary-income" />
             </dd>
           </div>
 
           <div className="flex justify-between">
             <dt className="text-on-surface">Gasto</dt>
-            <dd className="font-medium text-on-surface" data-testid="expense-summary-spent">
-              {formatBRL(summary.spent)}
+            <dd className="font-medium">
+              <Money cents={summary.spent} data-testid="expense-summary-spent" />
             </dd>
           </div>
 
-          <div className="flex justify-between border-t border-border pt-1">
+          <div className="mt-base flex items-end justify-between border-t border-border-strong pt-base">
             <dt className="font-medium text-on-surface">Resultado</dt>
             {/*
               ⚠️ Resultado negativo é exibido como negativo, em cor de alerta.
               Truncar em zero ou mostrar o módulo esconderia o prejuízo de quem
               precisa reagir a ele — que é a pergunta da própria história.
             */}
-            <dd
-              className={[
-                'font-semibold',
-                isNegative ? 'text-danger' : 'text-success',
-              ].join(' ')}
-              data-testid="expense-summary-result"
-            >
-              {formatBRL(summary.result)}
+            <dd className="font-bold">
+              <Money
+                cents={summary.result}
+                size="figure"
+                tone={isNegative ? 'negative' : 'positive'}
+                data-testid="expense-summary-result"
+              />
             </dd>
           </div>
         </dl>
       </section>
 
+      {confirmation !== null && (
+        <Alert tone="success" data-testid="expense-management-confirmation">{confirmation}</Alert>
+      )}
+
       {error !== undefined && dialog.kind === 'none' && (
-        <p role="alert" className="text-sm font-medium text-danger">
-          {error}
-        </p>
+        <Alert data-testid="expense-management-error">{error}</Alert>
       )}
 
       {expenses.length === 0 ? (
@@ -162,22 +175,23 @@ export function ExpenseManagement({
       ) : (
         <ul className="flex flex-col gap-2" data-testid="expense-management-list">
           {expenses.map((expense) => (
-            <li
+            <Card
+              as="li"
+              row
               key={expense.id}
-              className="flex flex-col gap-3 rounded-xl border border-border p-4"
               data-testid={`expense-management-row-${expense.id}`}
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex flex-col gap-0.5">
+              <div className="flex items-start justify-between gap-3 md:min-w-0 md:flex-1 md:items-baseline">
+                <div className="flex flex-col gap-0.5 md:min-w-0 md:flex-1 md:flex-row md:items-baseline md:gap-3">
                   <span className="font-medium text-on-surface">{expense.description}</span>
                   <span className="text-sm text-on-surface-muted">
                     {expense.categoryName} · {DATE_FORMATTER.format(expense.spentAt)}
                   </span>
                 </div>
-                <span className="font-medium text-on-surface">{formatBRL(expense.amount)}</span>
+                <Money cents={expense.amount} size="figure" data-testid={`expense-management-amount-${expense.id}`} />
               </div>
 
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 md:shrink-0 md:flex-nowrap">
                 <Button
                   type="button"
                   variant="ghost"
@@ -195,7 +209,7 @@ export function ExpenseManagement({
                   Excluir
                 </Button>
               </div>
-            </li>
+            </Card>
           ))}
         </ul>
       )}
@@ -217,16 +231,14 @@ export function ExpenseManagement({
         data-testid="expense-management-create-modal"
       >
         <ActionForm
-          action={(formData) => run(() => createExpenseAction(formData))}
+          action={(formData) => run(() => createExpenseAction(formData), 'Despesa lançada.')}
           className="flex flex-col gap-4"
           noValidate
         >
           <ExpenseFields categories={categories} isPending={isPending} testId="expense-create" />
 
           {error !== undefined && (
-            <p role="alert" className="text-sm font-medium text-danger">
-              {error}
-            </p>
+            <Alert data-testid="expense-management-error-2">{error}</Alert>
           )}
 
           <Button
@@ -250,7 +262,7 @@ export function ExpenseManagement({
       >
         {dialog.kind === 'edit' && (
           <ActionForm
-            action={(formData) => run(() => updateExpenseAction(dialog.expense.id, formData))}
+            action={(formData) => run(() => updateExpenseAction(dialog.expense.id, formData), 'Despesa atualizada.')}
             className="flex flex-col gap-4"
             noValidate
           >
@@ -262,9 +274,7 @@ export function ExpenseManagement({
             />
 
             {error !== undefined && (
-              <p role="alert" className="text-sm font-medium text-danger">
-                {error}
-              </p>
+              <Alert data-testid="expense-management-error-3">{error}</Alert>
             )}
 
             <Button
@@ -291,21 +301,20 @@ export function ExpenseManagement({
           <ActionForm
             action={(formData) => {
               formData.set('expenseId', dialog.expense.id)
-              return run(() => deleteExpenseAction(formData))
+              return run(() => deleteExpenseAction(formData), 'Despesa excluída.')
             }}
             className="flex flex-col gap-4"
           >
             <p className="text-on-surface">
-              <strong>{dialog.expense.description}</strong> — {formatBRL(dialog.expense.amount)}
+              <strong>{dialog.expense.description}</strong> —{' '}
+              <Money cents={dialog.expense.amount} data-testid="expense-management-delete-amount" />
             </p>
             <p className="text-sm text-on-surface-muted">
               A despesa sai do resultado do período. O registro de quem excluiu fica na auditoria.
             </p>
 
             {error !== undefined && (
-              <p role="alert" className="text-sm font-medium text-danger">
-                {error}
-              </p>
+              <Alert data-testid="expense-management-error-4">{error}</Alert>
             )}
 
             <div className="flex gap-2">
@@ -340,7 +349,7 @@ export function ExpenseManagement({
         data-testid="expense-management-category-modal"
       >
         <ActionForm
-          action={(formData) => run(() => createCategoryAction(formData))}
+          action={(formData) => run(() => createCategoryAction(formData), 'Categoria criada.')}
           className="flex flex-col gap-4"
           noValidate
         >
@@ -354,9 +363,7 @@ export function ExpenseManagement({
           />
 
           {error !== undefined && (
-            <p role="alert" className="text-sm font-medium text-danger">
-              {error}
-            </p>
+            <Alert data-testid="expense-management-error-5">{error}</Alert>
           )}
 
           <Button
@@ -416,27 +423,21 @@ function ExpenseFields({
         data-testid={`${testId}-date`}
       />
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={`${testId}-category`} className="text-sm font-medium text-on-surface">
-          Categoria
-        </label>
-        <select
-          id={`${testId}-category`}
-          name="categoryId"
-          defaultValue={expense?.categoryId ?? ''}
-          required
-          disabled={isPending}
-          className="min-h-touch w-full rounded-lg border border-border-strong bg-surface px-3 text-base text-on-surface"
-          data-testid={`${testId}-category-select`}
-        >
-          <option value="">Escolha a categoria</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </select>
-      </div>
+      <SelectField
+        label="Categoria"
+        name="categoryId"
+        defaultValue={expense?.categoryId ?? ''}
+        required
+        disabled={isPending}
+        data-testid={`${testId}-category-select`}
+      >
+        <option value="">Escolha a categoria</option>
+        {categories.map((category) => (
+          <option key={category.id} value={category.id}>
+            {category.name}
+          </option>
+        ))}
+      </SelectField>
     </>
   )
 }

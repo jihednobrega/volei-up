@@ -5,11 +5,14 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 
 import { Button } from '@/components/ui/Button'
+import { Alert } from '@/components/ui/Alert'
+import { useConfirmation } from '@/lib/use-confirmation'
 import { ActionForm } from '@/components/ui/ActionForm'
 import { Field } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { AmountField } from '@/components/ui/AmountField'
+import { Money } from '@/components/ui/Money'
 import { WeekdayPicker } from '@/components/ui/WeekdayPicker'
 import { setClassPricesAction } from '@/lib/actions/classes'
 import {
@@ -18,7 +21,6 @@ import {
   endEnrollmentAction,
 } from '@/lib/actions/enrollments'
 import { amountInForce, hasPendingAmount } from '@/lib/domain/enrollment'
-import { formatBRL } from '@/lib/domain/money'
 import { priceFor } from '@/lib/domain/class'
 import { WEEKDAY_LABEL, formatWeekdayList, sortWeekdays, weekdayToSlug } from '@/lib/weekday-labels'
 import type { ClassDetail } from '@/lib/db/classes'
@@ -65,6 +67,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
   const [dialog, setDialog] = useState<Dialog>({ kind: 'none' })
   const [error, setError] = useState<string | undefined>(undefined)
   const [isPending, startTransition] = useTransition()
+  const [confirmation, notify] = useConfirmation()
 
   const today = new Date()
   const days = sortWeekdays(classDetail.days)
@@ -81,7 +84,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
     setError(undefined)
   }
 
-  function run(action: () => Promise<{ ok: boolean; error?: string }>) {
+  function run(action: () => Promise<{ ok: boolean; error?: string }>, done?: string) {
     setError(undefined)
     startTransition(async () => {
       const result = await action()
@@ -90,18 +93,19 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
         return
       }
       close()
+      if (done !== undefined) notify(done)
       router.refresh()
     })
   }
 
   return (
-    <div className="flex flex-col gap-6" data-testid="class-detail">
+    <div className="flex flex-col gap-section" data-testid="class-detail">
       <header className="flex flex-col gap-1">
         <Link href="/classes" className="text-sm text-on-surface-muted underline">
           Voltar para turmas
         </Link>
 
-        <h1 className="text-xl font-semibold text-on-surface">{classDetail.name}</h1>
+        <h1 className="text-title font-bold text-on-surface">{classDetail.name}</h1>
 
         <p className="text-on-surface-muted">
           {formatWeekdayList(days)} · {classDetail.schedule}
@@ -115,14 +119,14 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
 
       {/* ---- 1. Listas por dia ---- */}
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-on-surface">Lista de chamada</h2>
+        <h2 className="text-section font-bold text-on-surface">Lista de chamada</h2>
 
         <ul className="flex flex-wrap gap-2" data-testid="class-detail-day-links">
           {days.map((day) => (
             <li key={day}>
               <Link
                 href={`/classes/${classDetail.id}/${weekdayToSlug(day)}`}
-                className="inline-flex min-h-touch items-center rounded-lg border border-border-strong px-4 text-base text-on-surface hover:bg-brand-50"
+                className="inline-flex min-h-touch items-center rounded-lg border border-border-strong px-4 text-base text-on-surface hover:bg-surface-muted"
                 data-testid={`class-detail-day-link-${day}`}
               >
                 {WEEKDAY_LABEL[day]}
@@ -135,7 +139,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
       {/* ---- 2. Tabela de preços ---- */}
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-on-surface">Valores</h2>
+          <h2 className="text-section font-bold text-on-surface">Valores</h2>
           <Button
             type="button"
             variant="ghost"
@@ -163,7 +167,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
                 <span className="text-on-surface">
                   {tier.dayCount} {tier.dayCount === 1 ? 'dia' : 'dias'} por semana
                 </span>
-                <span className="font-medium text-on-surface">{formatBRL(tier.amount)}</span>
+                <Money cents={tier.amount} size="figure" data-testid={`class-detail-price-amount-${tier.dayCount}`} />
               </li>
             ))}
           </ul>
@@ -182,14 +186,16 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
 
       {/* ---- 3. Matriculados ---- */}
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-on-surface">
+        <h2 className="text-section font-bold text-on-surface">
           Matriculados ({enrollments.length})
         </h2>
 
-        {error !== undefined && dialog.kind === 'none' && (
-          <p role="alert" className="text-sm font-medium text-danger">
-            {error}
-          </p>
+        {confirmation !== null && (
+        <Alert tone="success" data-testid="class-detail-view-confirmation">{confirmation}</Alert>
+      )}
+
+      {error !== undefined && dialog.kind === 'none' && (
+          <Alert data-testid="class-detail-view-error">{error}</Alert>
         )}
 
         {enrollments.length === 0 ? (
@@ -212,18 +218,19 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
               return (
                 <li
                   key={enrollment.id}
-                  className="flex flex-col gap-3 rounded-xl border border-border p-4"
+                  className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4 shadow-raised"
                   data-testid={`class-detail-enrollment-${enrollment.id}`}
                 >
                   <div className="flex flex-col gap-0.5">
-                    <p className="text-lg font-medium text-on-surface">{enrollment.studentName}</p>
+                    <p className="text-body font-medium text-on-surface">{enrollment.studentName}</p>
 
                     <p className="text-sm text-on-surface-muted">
                       {formatWeekdayList(enrollment.days)}
                     </p>
 
                     <p className="text-sm text-on-surface">
-                      {formatBRL(inForce)} · vence dia {enrollment.dueDay}
+                      <Money cents={inForce} data-testid={`class-detail-in-force-${enrollment.id}`} /> · vence dia{' '}
+                      {enrollment.dueDay}
                     </p>
 
                     {/*
@@ -236,7 +243,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
                         data-testid={`class-detail-pending-amount-${enrollment.id}`}
                       >
                         A partir de {formatMonthDay(enrollment.nextAmountEffectiveFrom)}:{' '}
-                        {formatBRL(enrollment.nextAmount)}
+                        <Money cents={enrollment.nextAmount} data-testid={`class-detail-next-amount-${enrollment.id}`} />
                       </p>
                     )}
                   </div>
@@ -284,7 +291,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
         <ActionForm
           action={(formData) => {
             formData.set('classId', classDetail.id)
-            return run(() => setClassPricesAction(formData))
+            return run(() => setClassPricesAction(formData), 'Tabela de preços salva.')
           }}
           className="flex flex-col gap-4"
           noValidate
@@ -312,9 +319,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
           })}
 
           {error !== undefined && (
-            <p role="alert" className="text-sm font-medium text-danger">
-              {error}
-            </p>
+            <Alert data-testid="class-detail-view-error-2">{error}</Alert>
           )}
 
           <Button
@@ -340,7 +345,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
           <ActionForm
             action={(formData) => {
               formData.set('enrollmentId', dialog.enrollment.id)
-              return run(() => changeEnrollmentAmountAction(formData))
+              return run(() => changeEnrollmentAmountAction(formData), 'Valor da matrícula alterado.')
             }}
             className="flex flex-col gap-4"
             noValidate
@@ -360,9 +365,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
             />
 
             {error !== undefined && (
-              <p role="alert" className="text-sm font-medium text-danger">
-                {error}
-              </p>
+              <Alert data-testid="class-detail-view-error-3">{error}</Alert>
             )}
 
             <Button
@@ -389,7 +392,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
           <ActionForm
             action={(formData) => {
               formData.set('enrollmentId', dialog.enrollment.id)
-              return run(() => changeEnrollmentDaysAction(formData))
+              return run(() => changeEnrollmentDaysAction(formData), 'Dias da matrícula alterados.')
             }}
             className="flex flex-col gap-4"
             noValidate
@@ -418,9 +421,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
             </p>
 
             {error !== undefined && (
-              <p role="alert" className="text-sm font-medium text-danger">
-                {error}
-              </p>
+              <Alert data-testid="class-detail-view-error-4">{error}</Alert>
             )}
 
             <Button
@@ -447,7 +448,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
           <ActionForm
             action={(formData) => {
               formData.set('enrollmentId', dialog.enrollment.id)
-              return run(() => endEnrollmentAction(formData))
+              return run(() => endEnrollmentAction(formData), 'Matrícula encerrada.')
             }}
             className="flex flex-col gap-4"
             noValidate
@@ -472,9 +473,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
             />
 
             {error !== undefined && (
-              <p role="alert" className="text-sm font-medium text-danger">
-                {error}
-              </p>
+              <Alert data-testid="class-detail-view-error-5">{error}</Alert>
             )}
 
             <div className="flex gap-2">

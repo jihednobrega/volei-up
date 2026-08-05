@@ -52,13 +52,44 @@
   --color-accent: var(--color-accent-400);
   --color-on-accent: var(--color-brand-700); /* 5,5:1 ✅ — NUNCA branco */
 
-  --color-surface: #ffffff;
+  /* ---- Neutros de superfície ----
+     Separados da rampa de marca de propósito. Antes todo cinza era marinho
+     diluído, o que saturava de azul uma tela densa e fazia o coral brigar
+     por atenção. Estes são levemente frios, sem pertencer à marca. */
+  --color-neutral-0: #ffffff;
+  --color-neutral-25: #f7f8fa;
+  --color-neutral-50: #eff1f5;
+  --color-neutral-200: #d3d8e0;
+  --color-neutral-300: #8a94a3;
+  --color-neutral-600: #4c5768;
+
+  /* ---- Superfícies ----
+     ⚠️ O fundo do app é RECUADO, não branco. Antes o body era branco e o
+     card também: o cartão só se distinguia por uma borda de 1,35:1, e a
+     tela inteira parecia um plano só. Agora o card existe por diferença
+     de superfície, e a borda passa a ser reforço, não único recurso. */
+  --color-surface-sunken: var(--color-neutral-25);
+  --color-surface: var(--color-neutral-0);
   --color-on-surface: var(--color-brand-800); /* 17,4:1 ✅ */
   --color-surface-muted: var(--color-brand-50);
   --color-on-surface-muted: var(--color-brand-600);
 
-  --color-border: var(--color-brand-100);
-  --color-border-strong: var(--color-brand-200);
+  /* ⚠️ CONTRASTE DE BORDA (WCAG 2.2 SC 1.4.11, AA)
+     `border-strong` é a borda de TODO campo de formulário, e é o único
+     indicador visual de que ali existe um controle. Por isso precisa de
+     3:1 — não é decoração.
+
+       #aabcd9 (antes) .... 1,93:1  ❌ REPROVAVA
+       #8a94a3 (agora) .... 3,07:1  ✅
+
+     `border` é delimitação decorativa de card e não tem exigência formal. */
+  --color-border: var(--color-neutral-200);
+  --color-border-strong: var(--color-neutral-300);
+
+  /* ⚠️ #7793bf dava 3,08:1 e reprovava SC 1.4.3 (mínimo 4,5:1 para texto).
+     Não é decoração: em StudentManagement o placeholder é "Comece a
+     digitar" e em AmountField é "0,00" — instrução, não enfeite. */
+  --color-placeholder: #6b7480; /* 4,74:1 sobre branco ✅ */
 
   /* Estados. O coral é reservado à marca; erro usa vermelho próprio,
      para que "destaque" e "algo deu errado" não se confundam. */
@@ -73,13 +104,83 @@
   --color-warning: #8a5000;
   --color-on-warning: #ffffff;
 
+  /* Superfícies de estado. Sem elas, todo aviso do sistema era cinza-azulado
+     e o login renderizava erro sobre fundo CORAL — cor de marca sinalizando
+     falha, contrariando a regra declarada acima. */
+  --color-danger-surface: #fdecea;
+  --color-success-surface: #e8f2e9;
+  --color-warning-surface: #fdf1e0;
+  --color-info-surface: var(--color-brand-50);
+
   /* ---- Tipografia ----
-     Fonte institucional ainda não definida (pendência I-05).
-     Pilha de sistema: zero requisição de rede, excelente legibilidade em
-     tela pequena e boa renderização sob luz forte — o contexto real de uso. */
+     Pendência I-05 ENCERRADA: Archivo, self-hosted via `next/font` (ver
+     `layout.tsx`). Zero requisição a host externo — o argumento que sustentava
+     a pilha de sistema continua atendido.
+
+     A pilha permanece como fallback: enquanto a fonte carrega (`display: swap`)
+     e se ela falhar, o texto continua legível na fonte do sistema. */
   --font-sans:
-    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-    'Noto Sans', sans-serif;
+    var(--font-archivo), system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+
+  /* ---- Escala tipográfica ----
+     Antes não existia: tudo era default do Tailwind, e a razão h1→h2 era
+     1,11 — dois pixels separando "onde estou" de "seção 3 de 5". Agora o
+     título salta para 28px e a razão vai a 1,56.
+
+     `figure` e `figure-xl` existem porque este é um sistema financeiro: o
+     valor é o dado, não anotação. O resultado do mês tinha o mesmo peso
+     visual do rótulo ao lado dele.
+
+     Nada abaixo de 13px — o badge "inativo" ficava em 12px, carregando uma
+     informação que muda o sentido da linha inteira, lido sob sol. */
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.125rem;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.25rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-section: 1.125rem;
+  --text-section--line-height: 1.5rem;
+  --text-section--letter-spacing: -0.006em;
+  --text-title: 1.75rem;
+  --text-title--line-height: 2rem;
+  --text-title--letter-spacing: -0.02em;
+  --text-figure: 1.375rem;
+  --text-figure--line-height: 1.75rem;
+  --text-figure-xl: 2.25rem;
+  --text-figure-xl--line-height: 2.5rem;
+
+  /* Antes só existiam 500 e 600 em uso: zero contraste de peso. */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+
+  /* ---- Forma ----
+     Antes havia três raios escolhidos sem critério (rounded, lg, xl), em 59
+     ocorrências. Agora o raio comunica o PAPEL do elemento. */
+  --radius-control: 0.375rem; /* botão, campo, badge */
+  --radius-card: 0.625rem; /* card, painel */
+  --radius-overlay: 0.875rem; /* modal */
+
+  /* ---- Elevação ----
+     Antes o projeto não tinha NENHUMA sombra: o modal era visualmente
+     idêntico a um item de lista. Sombra em marinho, nunca preto — preto
+     sobre paleta azul suja a cor. */
+  --shadow-raised: 0 1px 2px 0 rgb(16 37 68 / 0.06), 0 1px 3px 0 rgb(16 37 68 / 0.04);
+  --shadow-sticky: 0 1px 0 0 rgb(16 37 68 / 0.08), 0 4px 12px -4px rgb(16 37 68 / 0.1);
+  --shadow-overlay: 0 12px 32px -8px rgb(16 37 68 / 0.24), 0 4px 8px -4px rgb(16 37 68 / 0.16);
+
+  /* ---- Espaçamento por RELAÇÃO, não por número ----
+     O gap do container-raiz variava entre 3, 4, 5 e 6 para o mesmo nível
+     hierárquico, em doze telas. Nomear pela relação é o que cria ritmo:
+     quem escreve a tela escolhe "entre seções", não "24px". */
+  --spacing-hair: 0.25rem; /* dentro de um mesmo elemento */
+  --spacing-tight: 0.5rem; /* rótulo → campo */
+  --spacing-snug: 0.75rem; /* padding de linha densa */
+  --spacing-base: 1rem; /* entre campos; padding de card */
+  --spacing-loose: 1.5rem; /* dentro de uma seção */
+  --spacing-section: 2.5rem; /* entre seções */
 
   /* ---- Alvo de toque (NFR-47) ---- */
   --spacing-touch: 2.75rem; /* 44px */
@@ -95,7 +196,8 @@
   }
 
   body {
-    background-color: var(--color-surface);
+    /* Recuado, não branco: é o que faz o card existir como plano. */
+    background-color: var(--color-surface-sunken);
     color: var(--color-on-surface);
     font-family: var(--font-sans);
     /* Evita rolagem horizontal em telas estreitas. */
@@ -107,6 +209,10 @@
   :focus-visible {
     outline: 3px solid var(--color-accent-500);
     outline-offset: 2px;
+    /* ⚠️ SC 2.4.11 — o cabeçalho é sticky e tem ~92px. Sem isto, tabular
+       por uma lista longa traz o elemento focado para debaixo dele: o foco
+       existe, está correto, e não pode ser visto. */
+    scroll-margin-top: 7rem;
   }
 
   /* Todo elemento interativo respeita o alvo mínimo de toque. */
@@ -117,13 +223,144 @@
     min-height: var(--spacing-touch);
   }
 
-  input,
+  /* ⚠️ A exclusão de checkbox e radio NÃO é detalhe estético.
+     A regra antiga atingia `input` inteiro. Um checkbox declarando
+     `size-5` (20×20px) renderizava 20 de largura por 44 de ALTURA — um
+     retângulo deformado, e um alvo de toque que mente sobre onde termina. */
+  input:not([type='checkbox']):not([type='radio']),
   select,
   textarea {
     min-height: var(--spacing-touch);
   }
 }
 
+/* =============================================================================
+   Movimento — apenas onde a ausência dele atrapalha
+   =============================================================================
+   O projeto não tinha animação nenhuma, e isso era melhor do que animar tudo.
+   Três pontos, porém, produziam corte seco que atrapalha a leitura:
+
+     1. abertura do modal     — acontece dezenas de vezes por dia
+     2. bloco do responsável  — o formulário saltava ~280px ao digitar a data
+     3. campos da matrícula   — mesmo salto ao escolher a turma
+
+   ⚠️ Nada aqui é decorativo. Movimento que só enfeita entra na lista de
+   padrões que o filtro anti-IA existe para barrar.
+   ============================================================================= */
+
+@layer base {
+  /* O modal entra com o backdrop escurecendo e um deslocamento curto.
+     `@starting-style` define o estado de partida do primeiro quadro; onde não
+     houver suporte, o modal simplesmente aparece — como antes. */
+  dialog[open] {
+    opacity: 1;
+    translate: 0 0;
+    transition:
+      opacity 180ms ease-out,
+      translate 180ms ease-out,
+      overlay 180ms allow-discrete,
+      display 180ms allow-discrete;
+  }
+
+  @starting-style {
+    dialog[open] {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+
+  dialog::backdrop {
+    opacity: 1;
+    transition:
+      opacity 180ms ease-out,
+      overlay 180ms allow-discrete,
+      display 180ms allow-discrete;
+  }
+
+  @starting-style {
+    dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}
+
+/* Bloco condicional que aparece sem corte seco.
+   =============================================================================
+   ⚠️ Aparição, NÃO animação de altura — e a diferença é funcional.
+
+   O bloco do responsável e os campos da matrícula usam renderização
+   condicional: não estão no DOM quando não se aplicam. Animar altura de
+   `0fr` para `1fr` exigiria mantê-los **sempre montados**, e os campos do
+   responsável são `required` para menor de 18 anos. Montados e escondidos,
+   eles bloqueariam o envio do cadastro de um aluno adulto — trocaria um
+   salto visual por um defeito de validação.
+
+   `@starting-style` anima só opacidade e deslocamento no primeiro quadro
+   após a montagem. O conteúdo abaixo ainda desloca de uma vez; o que deixa
+   de acontecer é o bloco surgir instantaneamente, sem aviso.
+   ============================================================================= */
+@utility appear {
+  animation: appear 200ms ease-out;
+}
+
+/* Sombra do cabeçalho apenas quando há conteúdo rolado por baixo.
+   =============================================================================
+   Permanente, a sombra afirma uma sobreposição que não existe no topo da
+   página — o cabeçalho está no mesmo plano do conteúdo até algo passar sob
+   ele. `animation-timeline: scroll()` resolve isso em CSS puro, sem
+   `IntersectionObserver` nem estado no React.
+
+   Onde não houver suporte, a regra é ignorada e a sombra fica permanente:
+   exatamente o comportamento anterior, que já era aceitável.
+   ============================================================================= */
+/* ⚠️ Fora de `@layer`, de propósito.
+   No Tailwind v4 a ordem é theme → base → components → utilities, então uma
+   regra em `@layer components` perde para a utilitária `shadow-sticky` que
+   está no elemento como fallback. CSS sem camada vence qualquer camada — é o
+   que permite manter o fallback no HTML e ainda assim controlá-lo aqui. */
+@supports (animation-timeline: scroll()) {
+  .header-scroll-shadow {
+    box-shadow: none;
+    /* ⚠️ Propriedades separadas, não o atalho `animation:`.
+       O atalho assume `animation-duration: 0s` quando a duração é omitida, e
+       uma animação guiada por rolagem com duração zero nunca progride — fica
+       congelada no primeiro quadro. `auto` entrega o controle do tempo à
+       barra de rolagem. */
+    animation-name: header-shadow;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    /* ⚠️ `scroll(root)`, não `scroll()`.
+       O padrão é `nearest`, e o `overflow-x: hidden` do `body` faz dele um
+       contêiner de rolagem — `nearest` escolhe o `body`, que não rola de
+       fato, e o progresso fica travado em zero. Quem rola é a viewport. */
+    animation-timeline: scroll(root block);
+    animation-range: 0 4rem;
+  }
+
+  @keyframes header-shadow {
+    from {
+      box-shadow: none;
+    }
+    to {
+      box-shadow: var(--shadow-sticky);
+    }
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    translate: 0 -0.5rem;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* ⚠️ Respeitado globalmente, e por isso o movimento acima é seguro de existir:
+   quem pede menos movimento no sistema operacional continua sem nenhum. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

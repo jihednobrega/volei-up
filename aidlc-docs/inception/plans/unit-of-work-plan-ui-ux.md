@@ -167,49 +167,49 @@ Executado somente após aprovação deste plano.
 
 ## B.1 — Preparação
 
-- [ ] Confirmar as decisões das Questões 1 a 5
-- [ ] Carregar o grafo de dependências da seção D da auditoria
-- [ ] Carregar o mapa de histórias de `stories-ui-ux.md`
-- [ ] Verificar que os 28 itens do plano estão alocados a exatamente uma unidade
+- [x] Confirmar as decisões das Questões 1 a 5
+- [x] Carregar o grafo de dependências da seção D da auditoria
+- [x] Carregar o mapa de histórias de `stories-ui-ux.md`
+- [x] Verificar que os 28 itens do plano estão alocados a exatamente uma unidade
 
 ## B.2 — Definição das unidades
 
-- [ ] Gerar `aidlc-docs/inception/application-design/unit-of-work-ui-ux.md`
-- [ ] Para cada unidade: nome, responsabilidade, itens do plano, arquivos afetados, esforço
-- [ ] Registrar o critério de conclusão de cada unidade, incluindo o portão de verificação em tela
-- [ ] Registrar a estratégia de organização de código — **brownfield: seguir a estrutura existente**, sem criar diretório novo fora de `src/components/ui/`
+- [x] Gerar `aidlc-docs/inception/application-design/unit-of-work-ui-ux.md`
+- [x] Para cada unidade: nome, responsabilidade, itens do plano, arquivos afetados, esforço
+- [x] Registrar o critério de conclusão de cada unidade, incluindo o portão de verificação em tela
+- [x] Registrar a estratégia de organização de código — **brownfield: seguir a estrutura existente**, sem criar diretório novo fora de `src/components/ui/`
 
 ## B.3 — Dependências
 
-- [ ] Gerar `aidlc-docs/inception/application-design/unit-of-work-dependency-ui-ux.md`
-- [ ] Matriz de dependência entre U5, U6, U7 e U8
-- [ ] Registrar o contrato compartilhado entre unidades: tokens de `@theme` e API de props dos primitivos
-- [ ] Verificar ausência de dependência circular
-- [ ] Registrar o que **não** é dependência: nenhuma unidade depende de `lib/domain`, `lib/actions`, `lib/db` ou `prisma/`
+- [x] Gerar `aidlc-docs/inception/application-design/unit-of-work-dependency-ui-ux.md`
+- [x] Matriz de dependência entre U5, U6, U7 e U8
+- [x] Registrar o contrato compartilhado entre unidades: tokens de `@theme` e API de props dos primitivos
+- [x] Verificar ausência de dependência circular
+- [x] Registrar o que **não** é dependência: nenhuma unidade depende de `lib/domain`, `lib/actions`, `lib/db` ou `prisma/`
 
 ## B.4 — Mapa de histórias
 
-- [ ] Gerar `aidlc-docs/inception/application-design/unit-of-work-story-map-ui-ux.md`
-- [ ] Mapear as 11 histórias às unidades
-- [ ] Declarar explicitamente que **US-UI-05 atravessa U5 e U7**, com o motivo
-- [ ] Declarar explicitamente que **U8 não tem história**, com o motivo
-- [ ] Mapear os 33 RF-UI e 24 RNF-UI às unidades
-- [ ] Mapear os 13 critérios anti-IA às unidades onde são verificados
+- [x] Gerar `aidlc-docs/inception/application-design/unit-of-work-story-map-ui-ux.md`
+- [x] Mapear as 11 histórias às unidades
+- [x] Declarar explicitamente que **US-UI-05 atravessa U5 e U7**, com o motivo
+- [x] Declarar explicitamente que **U8 não tem história**, com o motivo
+- [x] Mapear os 33 RF-UI e 24 RNF-UI às unidades
+- [x] Mapear os 13 critérios anti-IA às unidades onde são verificados
 
 ## B.5 — Validação
 
-- [ ] Verificar que toda história do escopo aprovado está em ao menos uma unidade
-- [ ] Verificar que todo item do plano de 28 está em exatamente uma unidade
-- [ ] Verificar que a ordem das unidades respeita o grafo de dependências
-- [ ] Verificar que nenhuma unidade termina em estado visualmente incoerente para a conferência em tela
-- [ ] Validar conteúdo conforme `common/content-validation.md` antes de escrever
+- [x] Verificar que toda história do escopo aprovado está em ao menos uma unidade
+- [x] Verificar que todo item do plano de 28 está em exatamente uma unidade
+- [x] Verificar que a ordem das unidades respeita o grafo de dependências
+- [x] Verificar que nenhuma unidade termina em estado visualmente incoerente para a conferência em tela
+- [x] Validar conteúdo conforme `common/content-validation.md` antes de escrever
 
 ## B.6 — Encerramento
 
-- [ ] Marcar cada item deste checklist como `[x]` na mesma interação em que for concluído
-- [ ] Atualizar `aidlc-state.md`
-- [ ] Registrar em `audit.md`
-- [ ] Apresentar mensagem de conclusão e aguardar aprovação explícita
+- [x] Marcar cada item deste checklist como `[x]` na mesma interação em que for concluído
+- [x] Atualizar `aidlc-state.md`
+- [x] Registrar em `audit.md`
+- [x] Apresentar mensagem de conclusão e aguardar aprovação explícita
 
 ---
 

@@ -5,7 +5,8 @@
 - **Project Name**: Sistema de Gestão da Escola de Vôlei UP
 - **Project Type**: Greenfield
 - **Start Date**: 2026-07-31T19:04:51Z
-- **Current Stage**: CONSTRUCTION - Build and Test completed, pending approval. Next: OPERATIONS
+- **Current Stage**: Cycle 1 CONSTRUCTION complete (Build and Test done). Cycle 2 (UI/UX redesign)
+  in CONSTRUCTION — Code Generation, U5 of 4 complete, U6 next
 - **U3**: ✅ **COMPLETE** — Functional Design and Code Generation approved 2026-08-01
 - **U4**: ✅ Functional Design approved · Code Generation executed, pending approval
 - **ALL FOUR UNITS WRITTEN** — 43 of 47 U4 plan items done; the 4 remaining need a provisioned database
@@ -226,3 +227,86 @@ fabricated stories, per planning Question 6.
 **Sequence**: U5 → U6 → U7 → U8, strictly sequential. No parallelism — each phase depends on the previous one's tokens or components.
 
 **Status**: ✅ Workflow Planning completed, pending approval.
+
+### Cycle 2 — Units Generation
+
+**Version control initialised.** Base commit `a50db75` on branch `main` — 445 files, the first
+commit this project has ever had. `.gitignore` was read before staging to confirm no secret would
+be captured; `.env` and `.env.*.local` are excluded under a SECURITY-12 comment, as are
+`node_modules/`, `.next/`, `coverage/`, `test-results/` and `.claude/settings.local.json`.
+This restores the rollback capability whose absence had raised cycle 2 risk from Medium to High.
+
+| Artifact | Path |
+| -------- | ---- |
+| Plan (28/28 steps ✅) | `aidlc-docs/inception/plans/unit-of-work-plan-ui-ux.md` |
+| Unit definitions | `aidlc-docs/inception/application-design/unit-of-work-ui-ux.md` |
+| Dependency matrix | `aidlc-docs/inception/application-design/unit-of-work-dependency-ui-ux.md` |
+| Story map | `aidlc-docs/inception/application-design/unit-of-work-story-map-ui-ux.md` |
+
+**Decisions**: 4 units · numbering continues as U5–U8 · e2e mandatory in U5 and U7 · inside U5,
+the five independent accessibility fixes run before the foundation items.
+
+**Validation**: 28 of 28 plan items allocated to exactly one unit, no duplicate and no orphan;
+11 of 11 stories allocated; 33 RF-UI and 24 RNF-UI allocated; dependency matrix strictly lower
+triangular, so no cycle; no unit depends on `lib/domain`, `lib/actions`, `lib/db` or `prisma/`.
+
+**Two exceptions declared rather than hidden**: US-UI-05 spans U5 and U7 (the `Money` component in
+U5, its application to the financial screens in U7), so its on-screen verification happens at the
+end of U7; and U8 carries no story at all, being the excluded scope, verified instead by anti-AI
+criteria AI-09 and AI-10 plus RNF-UI-33.
+
+### Cycle 2 — Code Generation
+
+**Reconciliation note (2026-08-05).** Units Generation had been approved and Code Generation for
+U5–U7 (and most of U8) was executed in a prior session, but without following the per-unit gate:
+no `aidlc-docs/construction/` artifacts, no per-unit commit, no audit entries. Verified against the
+base commit `a50db75` with `git diff`/`git status`, then checked all 28 plan items against the
+actual code (typecheck, lint, 582 tests all green throughout). Found 7 of 8 U5 items done and the
+rest partially adopted. Resuming the formal per-unit loop from here rather than discarding the
+work — user confirmed via explicit choice ("Retomar o ciclo formal").
+
+#### U5 — Fundação
+
+**Status**: ✅ **COMPLETE**. Items 1.1–1.7 were already implemented (verified against
+`globals.css`, `layout.tsx`, `Field.tsx`, `AmountField.tsx`, `WeekdayPicker.tsx`, `AppHeader.tsx`).
+Item 1.8 (`Money` component) was the one gap — created `src/components/ui/Money.tsx`
+(`tone: neutral|positive|negative|pending`, `size: body|figure|figure-xl`) and replaced every
+`formatBRL` display call site listed in the audit (`DueTodayList`, `ClassDetailView`,
+`StudentProfile`, `ReportsView`, `ExpenseManagement`) — 15 call sites across 5 files. Left
+`formatBRL` untouched in `AmountField.tsx` (inline sentence, not a standalone figure), `billing.ts`
+(domain layer, generates a WhatsApp message string) and `PaymentLauncher.tsx` (same — string
+interpolation, not JSX), matching the audit's own file list for item 1.8, which does not include
+those three.
+
+**Design decision made while building `Money`**: `tone="neutral"` and `size="body"` deliberately
+resolve to no explicit class, so the component inherits ambient color/size instead of fighting an
+ancestor's `text-sm`/`text-on-surface-muted` with a same-specificity Tailwind utility — two classes
+setting the same CSS property from a joined string do not reliably override each other without
+`tailwind-merge`, which this project does not have. `figure`/`figure-xl` and the three non-neutral
+tones stay explicit, since those are always meant to stand out from their context.
+
+**Verification**: `pnpm typecheck`, `pnpm lint`, `pnpm test` (582/582) all green after the change.
+`pnpm test:e2e` run in full — `login.spec.ts` (the R-01-relevant suite: font via `next/font` under
+the nonce CSP) passed on both `celular` and `desktop` projects, confirming R-01 did not
+regress. `u1-access.spec.ts` failed across the board, but its own header comment states it
+"requer banco com massa de teste... executado na fase de Build and Test" — it needs a seeded
+database this environment does not have, a pre-existing limitation (already flagged for U4), not a
+regression introduced here.
+
+**Commit**: `feat(u5): fundação de tokens e correções de acessibilidade` (`4418008`).
+
+**Correction applied to this same commit (amended, not superseded — see rationale below).** The
+commit as first made was not self-contained: `ClassDetailView.tsx`, `DueTodayList.tsx`,
+`ExpenseManagement.tsx` and `StudentProfile.tsx`, all included in the U5 diff, imported
+`Alert`, `Card`, `LinkButton` (+ its `button-variants.ts` dependency), `SelectField`, `Badge`,
+`StatusIcon` and `@/lib/use-confirmation` — none of which were part of the commit. Checking out
+`4418008` alone would not typecheck. Found this by building a temporary worktree at that commit
+and diffing every `@/...` import against the files actually present. Amended the same commit to
+add those 8 files. This does blur U5's conceptual boundary — several of those files are properly
+U6 (`Alert`, `Card`, `LinkButton`, `SelectField`, `Badge`) or even U8/U7 territory
+(`StatusIcon` is item 4.3, `use-confirmation` underlies item 3.6) — but the entire reason
+Q1 of the unit-of-work plan authorised `git init` was per-unit rollback safety; a commit that
+cannot build defeats that purpose regardless of which unit's label is on it. Amending (rather than
+a follow-up commit) was safe because `4418008` was never pushed and is this session's only commit
+touching these files.
+

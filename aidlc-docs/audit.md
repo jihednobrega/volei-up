@@ -2404,3 +2404,90 @@ Two recommendations were deliberately hedged rather than asserted. On Question 2
 **Context**: ⛔ GATE — Step 9, awaiting approval before Part 2.
 
 ---
+## Units Generation (UI/UX cycle) - Part 2 complete, repository initialised
+
+**Timestamp**: 2026-08-03T22:55:00Z
+
+**User Input**: "sim"
+
+**AI Response**: "Plan approved. Executed Part 2 against the 28-step checklist; all 28 marked [x] in the same interaction as the work.
+
+**Initialised version control, authorised by Q1=A.** `git init -b main`, then staged 445 files. Before committing, verified that nothing sensitive was staged: grepped the staged file list for `.env`, `.env.local`, `node_modules/`, `.next/`, `coverage/` and `test-results/` — none present. This is the first commit this project has ever had, and it captures the complete cycle 1 result plus all cycle 2 documentation. Commit `a50db75`.
+
+**Made an error and corrected it.** The first commit attempt used PowerShell here-string syntax (`@'...'@`) inside the Bash tool, so a literal `@` leaked in as both the first and last line of the message, leaving the subject line as just `@`. Amended with a proper bash heredoc. Amending was the right call rather than a follow-up commit: it was the repository's only commit and had never been published.
+
+**Generated the three mandatory artifacts.** `unit-of-work-ui-ux.md` defines U5 through U8 with responsibility, internal item ordering, affected files, completion criteria and unit-specific risk; it also records the brownfield code organisation strategy — follow the existing structure, create no new directory, and keep `lib/domain`, `lib/actions`, `lib/db`, `lib/schemas`, `prisma/` and `middleware.ts` untouched. `unit-of-work-dependency-ui-ux.md` holds a strictly lower-triangular dependency matrix (hence no cycle), the two shared contracts — the `@theme` tokens from U5 and the props API of the ten primitives from U6 — a per-unit revert strategy anchored on the base commit, and an explicit section on what is *not* a dependency, so that a failing domain test during this cycle is unambiguously a signal of execution error rather than expected change. `unit-of-work-story-map-ui-ux.md` maps the 11 stories, 33 RF-UI, 24 RNF-UI and all 13 anti-AI criteria to units.
+
+**Two exceptions recorded rather than smoothed over.** US-UI-05 spans two units, and the map states the practical consequence: its on-screen verification happens at the end of U7, not U5, where only formatting non-regression of `Money` is checked. U8 carries no story, and the map states how it is verified instead.
+
+**One finding worth noting from building the anti-AI map**: the five currently-failing criteria distribute across all four units — 2 in U5, 1 shared between U5 and U6, 1 in U7, 2 in U8. No single unit closes the filter. The user's original request is only satisfied at the end of U8, which is now visible in the artifact rather than implicit."
+
+**Approval Prompt**: "Units Generation completa. Aprova para entrar na CONSTRUCTION PHASE?"
+
+**Context**: ⛔ GATE — awaiting approval. INCEPTION phase of cycle 2 complete.
+
+---
+
+## Cycle 2 CONSTRUCTION — Reconciliation and U5 Code Generation
+
+**Timestamp**: 2026-08-05T14:44:33Z
+
+**User Input**: "O design desse repo está muito primitivo. Conseguimos melhorar?" — followed by two
+AskUserQuestion rounds: (1) confirmed the uncommitted UI changes already present in the working
+tree should be treated as "Retomar o ciclo formal" rather than reviewed separately or bypassed;
+(2) confirmed the gaps found should be closed unit by unit ("Fechar tudo, unidade por unidade") for
+all four units U5–U8, with the standard test/log/commit gate per unit.
+
+**AI Response**: "Found the working tree already carried ~35 modified/new files (tokens, `Button`,
+`Modal`, layout, most `app/` components) with no corresponding commits or `aidlc-docs/construction/`
+entries — apparent Code Generation for U5–U8 executed in a prior session without the per-unit gate.
+Verified `pnpm typecheck` / `pnpm lint` / `pnpm test` all green before touching anything (0 errors,
+582/582 passing), confirming the untracked work was real, not broken drift. Spawned an Explore
+agent to map all 28 plan items against the actual code (not just filenames — read the relevant
+content of each). Result: U5 7/8 done (only `Money`, item 1.8, missing); U6 primitives all created
+but adoption partial-to-zero for `Callout`, `PageHeader`, `TextareaField`, `LinkButton`, `Card`; U7
+mostly done, gaps in 2 `loading.tsx` files, `text-figure` hierarchy, and width archetypes (item 3.4,
+effort G); U8 mostly done, gaps in icon adoption (4.3) and vertical rhythm unification (4.4).
+
+**U5 closed.** Created `src/components/ui/Money.tsx` per audit spec section 1.8 (`tone`,
+`size` props) and replaced all 15 `formatBRL` display call sites across `DueTodayList.tsx`,
+`ClassDetailView.tsx`, `StudentProfile.tsx`, `ReportsView.tsx`, `ExpenseManagement.tsx` — exactly
+the five files the audit named for this item. Left `formatBRL` in place in `AmountField.tsx`,
+`billing.ts` and `PaymentLauncher.tsx`, since those are string interpolations inside a sentence or
+a WhatsApp message, not standalone JSX figures, and the audit's own file list for 1.8 excludes them.
+
+**A design choice surfaced while building `Money`, not in the original audit spec**: `tone=neutral`
+and `size=body` resolve to no explicit CSS class rather than an explicit `text-on-surface`/
+`text-body`, because several call sites (e.g. the in-force amount inline in `ClassDetailView`, a
+`text-sm` sentence) would otherwise have two same-specificity Tailwind utilities fighting over
+`color`/`font-size` with no reliable winner — this project has no `tailwind-merge`. Verified this
+against the muted `Row` variant in `ReportsView.tsx`, which needs its `text-on-surface-muted` to
+survive un-overridden.
+
+**Verification before commit**: `pnpm typecheck` clean, `pnpm lint` clean (pre-existing
+`eslint.config.mjs` warning only), `pnpm test` 582/582 green. Ran `pnpm test:e2e` in full —
+`login.spec.ts` (the suite that actually exercises R-01: `next/font` under the per-request nonce
+CSP) passed on both `celular` and `desktop` projects. `u1-access.spec.ts` failed across the board,
+but its file header states it requires a seeded database and is meant to run in Build and Test —
+same pre-existing limitation already recorded for U4 in `aidlc-state.md`, not a regression from
+this unit.
+
+**Commit**: `feat(u5): fundação de tokens e correções de acessibilidade` (`4418008`).
+
+**Correction, same commit, amended.** Verified the commit's self-containment by building a
+temporary git worktree at `4418008` and scanning every `@/...` import in `src/` against files
+actually present there — a check the initial verification (typecheck against the full working
+tree) could not catch, since the working tree had everything regardless of commit boundaries.
+Found `ClassDetailView.tsx`, `DueTodayList.tsx`, `ExpenseManagement.tsx` and `StudentProfile.tsx`
+importing `Alert`, `Card`, `LinkButton` (+ `button-variants.ts`), `SelectField`, `Badge`,
+`StatusIcon` and `@/lib/use-confirmation`, none committed — the commit would not typecheck standalone.
+Amended it to add those 8 files. Recorded plainly that this blurs U5's boundary (`Alert`/`Card`/
+`LinkButton`/`SelectField`/`Badge` are U6 territory; `StatusIcon` is U8 item 4.3; `use-confirmation`
+underlies U7 item 3.6) — accepted because the whole point of Q1's `git init` authorization was
+per-unit rollback safety, which a non-building commit fails regardless of its label. Amending
+(not a follow-up commit) was safe: never pushed, this session's only commit touching these files.
+
+**Context**: CONSTRUCTION PHASE, cycle 2, per-unit loop, Code Generation stage — U5 of 4.
+
+---
+

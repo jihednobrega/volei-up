@@ -28,12 +28,30 @@ export function AppHeader({
 }: AppHeaderProps) {
   return (
     <header
-      className="sticky top-0 z-10 border-b border-border bg-surface"
+      className="header-scroll-shadow sticky top-0 z-10 border-b border-border bg-surface shadow-sticky"
       data-testid="app-header"
     >
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 py-3">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 py-3 lg:max-w-[78rem]">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-lg font-semibold text-primary">Vôlei UP</p>
+          <p className="text-section font-bold tracking-tight text-primary">Vôlei UP</p>
+
+          <p className="truncate text-label text-on-surface-muted" data-testid="app-header-user-name">
+            {userName}
+          </p>
+        </div>
+
+        {/*
+          ⚠️ A ORDEM AQUI É ORDEM DE TABULAÇÃO, não arranjo visual.
+
+          Antes, o seletor de filial e o botão "Sair" vinham no DOM ANTES da
+          navegação. Em toda página, a primeira parada de Tab de quem usa
+          teclado era o botão mais destrutivo do sistema — para só então
+          alcançar os links que a pessoa queria.
+
+          Navegação primeiro. Sair por último, onde deve estar.
+        */}
+        <div className="flex items-center justify-between gap-3">
+          <RoleNavigation role={role} />
 
           <div className="flex items-center gap-2">
             {showBranchSelector && (
@@ -41,13 +59,6 @@ export function AppHeader({
             )}
             <SignOutButton />
           </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-3">
-          <RoleNavigation role={role} />
-          <p className="truncate text-sm text-on-surface-muted" data-testid="app-header-user-name">
-            {userName}
-          </p>
         </div>
       </div>
     </header>

@@ -112,7 +112,7 @@ export function AmountField({
           aria-invalid={isUnrecognized}
           className={[
             'min-h-touch w-full rounded-lg border bg-surface px-3 text-base text-on-surface',
-            'placeholder:text-brand-300',
+            'placeholder:text-placeholder',
             isUnrecognized ? 'border-danger' : 'border-border-strong',
           ].join(' ')}
           data-testid={`${testId}-input`}
