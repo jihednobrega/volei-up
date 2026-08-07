@@ -4,6 +4,8 @@ import { useState, useTransition } from 'react'
 import type { Weekday } from '@prisma/client'
 
 import { Button } from '@/components/ui/Button'
+import { SelectField } from '@/components/ui/SelectField'
+import { Alert } from '@/components/ui/Alert'
 import { ActionForm } from '@/components/ui/ActionForm'
 import { Field } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
@@ -145,12 +147,12 @@ export function EnrollmentModal({
     >
       {conflicts !== null ? (
         /* ---- Confirmação de conflito (RN-83) ---- */
-        <div className="flex flex-col gap-4" data-testid="enrollment-modal-conflict">
+        <div className="flex flex-col gap-base" data-testid="enrollment-modal-conflict">
           <p className="text-on-surface">
             <strong>{student.name}</strong> já treina em outro horário nos mesmos dias:
           </p>
 
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col gap-tight">
             {conflicts.map((conflict) => (
               <li
                 key={conflict.className}
@@ -167,7 +169,7 @@ export function EnrollmentModal({
             Pode ser proposital — treino extra, reposição, outra quadra. Se estiver certo, confirme.
           </p>
 
-          <div className="flex gap-2">
+          <div className="flex gap-tight">
             <Button
               type="button"
               variant="ghost"
@@ -190,41 +192,35 @@ export function EnrollmentModal({
           </div>
         </div>
       ) : (
-        <ActionForm action={submit} className="flex flex-col gap-4" noValidate>
+        <ActionForm action={submit} className="flex flex-col gap-base" noValidate>
           <input type="hidden" name="studentId" value={student.id} />
           {/* Falso por padrão: um formulário nunca pula o aviso da RN-83. */}
           <input type="hidden" name="confirmScheduleConflict" value="false" />
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="enrollment-class" className="text-sm font-medium text-on-surface">
-              Turma
-            </label>
-            <select
-              id="enrollment-class"
-              name="classId"
-              value={classId}
-              onChange={(event) => {
-                setClassId(event.target.value)
-                // Os dias pertencem à turma anterior — mantê-los produziria
-                // uma seleção inválida invisível para o dono.
-                setDays([])
-              }}
-              required
-              disabled={isPending}
-              className="min-h-touch w-full rounded-lg border border-border-strong bg-surface px-3 text-base text-on-surface"
-              data-testid="enrollment-modal-class-select"
-            >
-              <option value="">Escolha a turma</option>
-              {classes.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name} · {item.schedule}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            label="Turma"
+            name="classId"
+            value={classId}
+            onChange={(event) => {
+              setClassId(event.target.value)
+              // Os dias pertencem à turma anterior — mantê-los produziria
+              // uma seleção inválida invisível para o dono.
+              setDays([])
+            }}
+            required
+            disabled={isPending}
+            data-testid="enrollment-modal-class-select"
+          >
+            <option value="">Escolha a turma</option>
+            {classes.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name} · {item.schedule}
+              </option>
+            ))}
+          </SelectField>
 
           {chosen !== undefined && (
-            <>
+            <div className="appear flex flex-col gap-base">
               {/*
                 `available` recebe os dias da turma: os demais não são
                 renderizados. Ver o cabeçalho do WeekdayPicker.
@@ -280,13 +276,11 @@ export function EnrollmentModal({
                 disabled={isPending}
                 data-testid="enrollment-modal-startedat-input"
               />
-            </>
+            </div>
           )}
 
           {error !== undefined && (
-            <p role="alert" className="text-sm font-medium text-danger" data-testid="enrollment-modal-error">
-              {error}
-            </p>
+            <Alert data-testid="enrollment-modal-error">{error}</Alert>
           )}
 
           <Button

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/Button'
+import { Alert } from '@/components/ui/Alert'
 import { Field } from '@/components/ui/Field'
 import { formatCpf } from '@/lib/domain/cpf'
 import { ageOn, requiresGuardian } from '@/lib/domain/student'
@@ -57,7 +58,7 @@ export function StudentForm({
   const age = parsed === null ? null : ageOn(parsed, today)
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-base">
       <Field
         label="Nome do aluno"
         name="name"
@@ -93,7 +94,7 @@ export function StudentForm({
 
       {showGuardian && (
         <fieldset
-          className="flex flex-col gap-4 rounded-xl border border-border bg-surface-muted p-4"
+          className="appear flex flex-col gap-base rounded-card border border-border bg-surface-muted p-4"
           data-testid={`${testId}-guardian-fieldset`}
         >
           <legend className="px-1 text-sm font-medium text-on-surface">Responsável</legend>
@@ -141,9 +142,7 @@ export function StudentForm({
       )}
 
       {error !== undefined && (
-        <p role="alert" className="text-sm font-medium text-danger" data-testid={`${testId}-error`}>
-          {error}
-        </p>
+        <Alert data-testid={`${testId}-error`}>{error}</Alert>
       )}
 
       <Button

@@ -55,16 +55,32 @@ export function ReportsView({
   previousLabel,
 }: ReportsViewProps) {
   return (
-    <div className="flex flex-col gap-section" data-testid="reports-view">
-      <PageHeader title="Relatórios" meta={<p className="text-on-surface-muted">{monthLabel}</p>} />
+    <div
+      className="flex flex-col gap-section lg:grid lg:grid-cols-[2fr_1fr] lg:items-start lg:gap-x-6 lg:gap-y-section"
+      data-testid="reports-view"
+    >
+      <div className="lg:col-span-2 lg:row-start-1">
+        <PageHeader title="Relatórios" meta={<p className="text-on-surface-muted">{monthLabel}</p>} />
+      </div>
+
+      {/*
+        Arquétipo "Mesa" (C.4): em telas grandes, Resultado e Comparação vão
+        para a coluna lateral — são consulta, não a lista de trabalho — e as
+        três listas (turmas, inadimplência, isentos) ficam na coluna
+        principal, maior. A ordem no DOM não muda: no mobile, sem grid, a
+        pilha continua exatamente na ordem original.
+      */}
 
       {/* ---- 1. Resultado ---- */}
-      <section className="flex flex-col gap-2" aria-labelledby="result-heading">
+      <section
+        className="flex flex-col gap-tight lg:col-start-2 lg:row-start-2"
+        aria-labelledby="result-heading"
+      >
         <h2 id="result-heading" className="text-section font-bold text-on-surface">
           Resultado
         </h2>
 
-        <dl className="flex flex-col gap-1 rounded-card border border-border bg-surface p-4 shadow-raised">
+        <dl className="flex flex-col gap-hair rounded-card border border-border bg-surface p-4 shadow-raised">
           <Row label="Recebido" value={income} testId="reports-income" />
 
           {/*
@@ -103,7 +119,10 @@ export function ReportsView({
       </section>
 
       {/* ---- 2. Receita por turma ---- */}
-      <section className="flex flex-col gap-2" aria-labelledby="classes-heading">
+      <section
+        className="flex flex-col gap-tight lg:col-start-1 lg:row-start-2"
+        aria-labelledby="classes-heading"
+      >
         <h2 id="classes-heading" className="text-section font-bold text-on-surface">
           Receita por turma
         </h2>
@@ -115,7 +134,7 @@ export function ReportsView({
             data-testid="reports-classes-empty"
           />
         ) : (
-          <ul className="flex flex-col gap-1" data-testid="reports-by-class">
+          <ul className="flex flex-col gap-hair" data-testid="reports-by-class">
             {byClass.map((item) => (
               <li
                 key={item.classId}
@@ -136,7 +155,10 @@ export function ReportsView({
       </section>
 
       {/* ---- 3. Inadimplência ---- */}
-      <section className="flex flex-col gap-2" aria-labelledby="delinquency-heading">
+      <section
+        className="flex flex-col gap-tight lg:col-start-1 lg:row-start-3"
+        aria-labelledby="delinquency-heading"
+      >
         <h2 id="delinquency-heading" className="text-section font-bold text-on-surface">
           Inadimplência
         </h2>
@@ -148,14 +170,14 @@ export function ReportsView({
             data-testid="reports-delinquency-empty"
           />
         ) : (
-          <ul className="flex flex-col gap-2" data-testid="reports-delinquency">
+          <ul className="flex flex-col gap-tight" data-testid="reports-delinquency">
             {delinquency.map((entry) => (
               <li
                 key={entry.enrollmentId}
-                className="flex flex-col gap-1 rounded-card border border-border bg-surface px-4 py-3"
+                className="flex flex-col gap-hair rounded-card border border-border bg-surface px-4 py-3"
                 data-testid={`reports-delinquent-${entry.enrollmentId}`}
               >
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center justify-between gap-snug">
                   <Link
                     href={`/students/${entry.studentId}`}
                     className="font-medium text-on-surface underline"
@@ -194,7 +216,10 @@ export function ReportsView({
       </section>
 
       {/* ---- 4. Isentos ---- */}
-      <section className="flex flex-col gap-2" aria-labelledby="exempt-heading">
+      <section
+        className="flex flex-col gap-tight lg:col-start-1 lg:row-start-4"
+        aria-labelledby="exempt-heading"
+      >
         <h2 id="exempt-heading" className="text-section font-bold text-on-surface">
           Isentos
         </h2>
@@ -222,7 +247,10 @@ export function ReportsView({
       </section>
 
       {/* ---- 5. Comparação ---- */}
-      <section className="flex flex-col gap-2" aria-labelledby="comparison-heading">
+      <section
+        className="flex flex-col gap-tight lg:col-start-2 lg:row-start-3"
+        aria-labelledby="comparison-heading"
+      >
         <h2 id="comparison-heading" className="text-section font-bold text-on-surface">
           Comparação
         </h2>
@@ -232,7 +260,7 @@ export function ReportsView({
             Ainda não há dados de {previousLabel} para comparar.
           </p>
         ) : (
-          <div className="grid grid-cols-2 gap-2" data-testid="reports-comparison">
+          <div className="grid grid-cols-2 gap-tight" data-testid="reports-comparison">
             <PeriodColumn
               label={monthLabel}
               figures={comparison.current}
@@ -284,7 +312,7 @@ function PeriodColumn({
   readonly testId: string
 }) {
   return (
-    <div className="flex flex-col gap-1 rounded-card border border-border bg-surface p-3" data-testid={testId}>
+    <div className="flex flex-col gap-hair rounded-card border border-border bg-surface p-3" data-testid={testId}>
       <p className="text-sm font-medium text-on-surface">{label}</p>
       <p className="text-sm text-on-surface-muted">
         Recebido <Money cents={figures.income} data-testid={`${testId}-income`} />

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Archivo } from 'next/font/google'
+import { AuthProvider } from '@/components/app/AuthProvider'
 import './globals.css'
 
 /**
@@ -71,7 +72,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       valia.
     */
     <html lang="pt-BR" className={archivo.variable}>
-      <body className="min-h-dvh bg-surface-sunken text-on-surface antialiased">{children}</body>
+      <body className="min-h-dvh bg-surface-sunken text-on-surface antialiased">
+        <AuthProvider>{children}</AuthProvider>
+      </body>
     </html>
   )
 }

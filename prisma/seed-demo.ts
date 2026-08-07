@@ -387,7 +387,7 @@ async function seedPayments(branchId: string, enrollments: Enrollments) {
 }
 
 async function seedExpenses(branchId: string) {
-  const categories = await prisma.expenseCategory.findMany({ where: { branchId } })
+  const categories = await prisma.expenseCategory.findMany()
 
   function categoryId(name: string): string {
     const found = categories.find((category) => category.name === name)

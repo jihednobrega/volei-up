@@ -46,7 +46,7 @@ export async function findPaymentsForReport(
 ): Promise<ReportPaymentRow[]> {
   const rows = await prisma.payment.findMany({
     where: {
-      branchId: { in: [...scope.allowed] },
+      branchId: scope.active,
       paidAt: { gte: widen(from, -12), lte: widen(to, 12) },
     },
     select: {
@@ -98,7 +98,7 @@ export async function findExpensesForReport(
 ): Promise<ReportExpenseRow[]> {
   const rows = await prisma.expense.findMany({
     where: {
-      branchId: { in: [...scope.allowed] },
+      branchId: scope.active,
       spentAt: { gte: from, lte: to },
     },
     select: {
@@ -131,7 +131,7 @@ export interface ReportClassRow {
  */
 export function findClassesForReport(scope: BranchScope): Promise<ReportClassRow[]> {
   return prisma.class.findMany({
-    where: { branchId: { in: [...scope.allowed] }, active: true },
+    where: { branchId: scope.active, active: true },
     orderBy: { name: 'asc' },
     select: { id: true, name: true },
   })
@@ -164,7 +164,7 @@ export async function findEnrollmentsForDelinquency(
   scope: BranchScope,
 ): Promise<DelinquencyRow[]> {
   const rows = await prisma.enrollment.findMany({
-    where: { branchId: { in: [...scope.allowed] } },
+    where: { branchId: scope.active },
     orderBy: { student: { name: 'asc' } },
     select: {
       id: true,

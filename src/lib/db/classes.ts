@@ -43,7 +43,7 @@ export async function findClasses(
 ): Promise<ClassListItem[]> {
   const rows = await prisma.class.findMany({
     where: {
-      branchId: { in: [...scope.allowed] },
+      branchId: scope.active,
       ...(options.includeInactive === true ? {} : { active: true }),
     },
     orderBy: [{ active: 'desc' }, { name: 'asc' }],
@@ -76,7 +76,7 @@ export async function findClassById(
   id: string,
 ): Promise<ClassDetail | null> {
   const row = await prisma.class.findFirst({
-    where: { id, branchId: { in: [...scope.allowed] } },
+    where: { id, branchId: scope.active },
     select: {
       id: true,
       name: true,
@@ -142,7 +142,7 @@ export async function updateClass(
 ): Promise<void> {
   await prisma.$transaction([
     prisma.class.updateMany({
-      where: { id, branchId: { in: [...scope.allowed] } },
+      where: { id, branchId: scope.active },
       data: {
         name: data.name,
         level: data.level ?? null,
@@ -170,7 +170,7 @@ export async function setClassPrices(
   prices: readonly PriceTier[],
 ): Promise<void> {
   const target = await prisma.class.findFirst({
-    where: { id: classId, branchId: { in: [...scope.allowed] } },
+    where: { id: classId, branchId: scope.active },
     select: { id: true },
   })
   if (target === null) return
@@ -195,7 +195,7 @@ export async function setClassActive(
   active: boolean,
 ): Promise<void> {
   await prisma.class.updateMany({
-    where: { id, branchId: { in: [...scope.allowed] } },
+    where: { id, branchId: scope.active },
     data: { active },
   })
 }
@@ -215,7 +215,7 @@ export function countActiveEnrollmentsUsingDays(
   return prisma.enrollment.count({
     where: {
       classId,
-      branchId: { in: [...scope.allowed] },
+      branchId: scope.active,
       active: true,
       days: { some: { weekday: { in: [...days] } } },
     },
@@ -228,7 +228,7 @@ export function findClassesOfTeacher(
   teacherId: string,
 ): Promise<{ id: string; name: string }[]> {
   return prisma.class.findMany({
-    where: { teacherId, branchId: { in: [...scope.allowed] }, active: true },
+    where: { teacherId, branchId: scope.active, active: true },
     orderBy: { name: 'asc' },
     select: { id: true, name: true },
   })

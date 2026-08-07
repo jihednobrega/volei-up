@@ -187,7 +187,10 @@ export async function switchActiveBranchAction(
       maxAge: 30 * 24 * 60 * 60,
     })
 
-    revalidatePath('/')
+    // A filial ativa escopa dados em praticamente toda a aplicação — turmas,
+    // alunos, despesas, relatórios. Revalidar só '/' deixava as demais rotas
+    // com cache da filial anterior até um refresh manual.
+    revalidatePath('/', 'layout')
     return success()
   })
 }

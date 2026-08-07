@@ -96,7 +96,7 @@ export function ClassManagement({ classes, teachers }: ClassManagementProps) {
           data-testid="class-management-empty"
         />
       ) : (
-        <ul className="flex flex-col gap-2" data-testid="class-management-list">
+        <ul className="flex flex-col gap-tight" data-testid="class-management-list">
           {classes.map((classItem) => (
             <Card
               as="li"
@@ -106,7 +106,7 @@ export function ClassManagement({ classes, teachers }: ClassManagementProps) {
             >
               <Link
                 href={`/classes/${classItem.id}`}
-                className="flex flex-col gap-0.5 md:min-w-0 md:flex-1 md:flex-row md:items-baseline md:gap-3"
+                className="flex flex-col gap-0.5 md:min-w-0 md:flex-1 md:flex-row md:items-baseline md:gap-snug"
                 data-testid={`class-management-link-${classItem.id}`}
               >
                 <span className="text-body font-medium text-on-surface">
@@ -127,7 +127,7 @@ export function ClassManagement({ classes, teachers }: ClassManagementProps) {
                 </span>
               </Link>
 
-              <div className="flex flex-wrap gap-2 md:shrink-0 md:flex-nowrap">
+              <div className="flex flex-wrap gap-tight md:shrink-0 md:flex-nowrap">
                 <Button
                   type="button"
                   variant="ghost"
@@ -151,7 +151,7 @@ export function ClassManagement({ classes, teachers }: ClassManagementProps) {
       >
         <ActionForm
           action={(formData) => run(() => createClassAction(formData))}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-base"
           noValidate
         >
           <Field
@@ -243,7 +243,7 @@ export function ClassManagement({ classes, teachers }: ClassManagementProps) {
               formData.set('active', String(!dialog.classItem.active))
               return run(() => toggleClassActiveAction(formData))
             }}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-base"
           >
             <p className="text-on-surface">
               {dialog.classItem.active ? (
@@ -262,7 +262,7 @@ export function ClassManagement({ classes, teachers }: ClassManagementProps) {
               <Alert data-testid="class-management-error-2">{error}</Alert>
             )}
 
-            <div className="flex gap-2">
+            <div className="flex gap-tight">
               <Button
                 type="button"
                 variant="ghost"

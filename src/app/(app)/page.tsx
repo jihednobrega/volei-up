@@ -1,10 +1,11 @@
 import { requireUser } from '@/lib/auth'
 import { readActiveBranchCookie } from '@/lib/actions/branches'
 import { duesTodayAction } from '@/lib/actions/reports'
-import { findTeacherClassesOnDay } from '@/lib/db/teacher'
-import { weekdayOf } from '@/lib/domain/calendar'
+import { findAllTeacherClasses, findTeacherClassesOnDay } from '@/lib/db/teacher'
+import { todayInSchoolTimezone, weekdayOf } from '@/lib/domain/calendar'
 import { WEEKDAY_LABEL, weekdayToSlug } from '@/lib/weekday-labels'
 import { OwnerPanel } from '@/components/app/OwnerPanel'
+import { FlashBanner } from '@/components/app/FlashBanner'
 import { TeacherPanel } from '@/components/app/TeacherPanel'
 
 /**
@@ -25,19 +26,23 @@ export default async function HomePage() {
   const { user, scope } = await requireUser(chosenBranch)
 
   if (user.role === 'OWNER') {
-    const today = new Date()
+    // INV-05: "hoje" é resolvido no fuso da escola, não no do servidor —
+    // senão um vencimento de hoje some da lista à noite, quando o dia UTC já
+    // virou amanhã mas ainda é hoje em Brasília.
+    const today = todayInSchoolTimezone()
 
     // U4 — os vencimentos do dia passam a ser a primeira coisa da tela.
     const dues = await duesTodayAction(today)
 
     return (
-      <>
+      <div className="flex flex-col gap-loose">
         <h1 className="sr-only">Início</h1>
+        <FlashBanner />
         <OwnerPanel
           dues={dues.ok ? dues.data : []}
           referenceMonth={toMonthInput(today)}
         />
-      </>
+      </div>
     )
   }
 
@@ -45,17 +50,22 @@ export default async function HomePage() {
   // Sem isso, o professor às 22h de terça veria a lista de quarta.
   const today = weekdayOf(new Date())
 
-  const classes = await findTeacherClassesOnDay(user.id, scope.active, today)
+  const [classes, allClasses] = await Promise.all([
+    findTeacherClassesOnDay(user.id, scope.active, today),
+    findAllTeacherClasses(user.id, scope.active),
+  ])
 
   return (
-    <>
+    <div className="flex flex-col gap-loose">
       <h1 className="sr-only">Início</h1>
+      <FlashBanner />
       <TeacherPanel
         classes={classes}
+        allClasses={allClasses}
         weekdayLabel={WEEKDAY_LABEL[today]}
         weekdaySlug={weekdayToSlug(today)}
       />
-    </>
+    </div>
   )
 }
 

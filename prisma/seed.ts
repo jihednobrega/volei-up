@@ -14,7 +14,7 @@
  * O QUE ELE CRIA
  * ---------------------------------------------------------------------------
  *   U1  filial padrão (RN-46) e o primeiro usuário dono
- *   U3  as quatro categorias de despesa de cada filial (RN-129)
+ *   U3  as quatro categorias de despesa, comuns a todas as filiais (RN-129)
  *   U3  a data de corte, SOMENTE se `CUTOFF_DATE` estiver definida (RN-133)
  *
  * ⚠️ A data de corte é a fronteira contratual do INV-07 e **não tem tela**
@@ -111,27 +111,23 @@ async function seedFirstOwner(branchId: string) {
 }
 
 /**
- * RN-129 — categorias iniciais, por filial.
+ * RN-129 — categorias iniciais, comuns a todas as filiais.
  *
- * Percorre todas as filiais, não só a padrão: uma filial criada depois da
- * implantação também precisa das categorias, e esta semente é o único lugar
- * que as conhece.
+ * Categoria de despesa não pertence a uma filial (ver comentário no model
+ * `ExpenseCategory`) — uma só lista vale para a instalação inteira, criada
+ * ou não antes dela.
  */
 async function seedExpenseCategories() {
-  const branches = await prisma.branch.findMany({ select: { id: true, name: true } })
-
-  for (const branch of branches) {
-    for (const name of INITIAL_EXPENSE_CATEGORIES) {
-      // `upsert` sobre a chave única (branchId, name) — RN-130. É o que torna
-      // a semente segura de repetir.
-      await prisma.expenseCategory.upsert({
-        where: { branchId_name: { branchId: branch.id, name } },
-        update: {},
-        create: { branchId: branch.id, name, isSystem: true },
-      })
-    }
-    console.log(`✓ Categorias de despesa garantidas em: ${branch.name}`)
+  for (const name of INITIAL_EXPENSE_CATEGORIES) {
+    // `upsert` sobre o nome único — RN-130. É o que torna a semente segura
+    // de repetir.
+    await prisma.expenseCategory.upsert({
+      where: { name },
+      update: {},
+      create: { name, isSystem: true },
+    })
   }
+  console.log('✓ Categorias de despesa garantidas')
 }
 
 /**

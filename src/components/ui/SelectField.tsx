@@ -61,7 +61,7 @@ export function SelectField({
         aria-invalid={error !== undefined}
         aria-describedby={describedBy}
         className={[
-          'min-h-touch w-full rounded-control border bg-surface px-3 text-base text-on-surface',
+          'min-h-touch w-full rounded-full border bg-surface px-5 text-base text-on-surface',
           error !== undefined ? 'border-danger' : 'border-border-strong',
           className,
         ].join(' ')}

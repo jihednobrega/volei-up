@@ -69,7 +69,7 @@ export function WeekdayPicker({
   }
 
   return (
-    <fieldset className="flex flex-col gap-2" data-testid={testId}>
+    <fieldset className="flex flex-col gap-tight" data-testid={testId}>
       <legend className="text-sm font-medium text-on-surface">{legend}</legend>
 
       {/*
@@ -77,7 +77,7 @@ export function WeekdayPicker({
         O dono toca isto com o polegar, segurando o celular com uma mão — o
         alvo de 44px do NFR-47 é o mínimo, e aqui usamos mais.
       */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-tight">
         {options.map((day) => {
           const isSelected = selected.includes(day)
 

@@ -120,10 +120,10 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
       />
 
       {/* ---- 1. Listas por dia ---- */}
-      <section className="flex flex-col gap-2">
+      <section className="flex flex-col gap-tight">
         <h2 className="text-section font-bold text-on-surface">Lista de chamada</h2>
 
-        <ul className="flex flex-wrap gap-2" data-testid="class-detail-day-links">
+        <ul className="flex flex-wrap gap-tight" data-testid="class-detail-day-links">
           {days.map((day) => (
             <li key={day}>
               <Link
@@ -139,8 +139,8 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
       </section>
 
       {/* ---- 2. Tabela de preços ---- */}
-      <section className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-3">
+      <section className="flex flex-col gap-tight">
+        <div className="flex items-center justify-between gap-snug">
           <h2 className="text-section font-bold text-on-surface">Valores</h2>
           <Button
             type="button"
@@ -159,7 +159,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
             data-testid="class-detail-prices-empty"
           />
         ) : (
-          <ul className="flex flex-col gap-1" data-testid="class-detail-price-table">
+          <ul className="flex flex-col gap-hair" data-testid="class-detail-price-table">
             {classDetail.prices.map((tier) => (
               <li
                 key={tier.dayCount}
@@ -184,7 +184,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
       </section>
 
       {/* ---- 3. Matriculados ---- */}
-      <section className="flex flex-col gap-2">
+      <section className="flex flex-col gap-tight">
         <h2 className="text-section font-bold text-on-surface">
           Matriculados ({enrollments.length})
         </h2>
@@ -209,7 +209,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
             data-testid="class-detail-enrollments-empty"
           />
         ) : (
-          <ul className="flex flex-col gap-2" data-testid="class-detail-enrollment-list">
+          <ul className="flex flex-col gap-tight" data-testid="class-detail-enrollment-list">
             {enrollments.map((enrollment) => {
               const inForce = amountInForce(enrollment, today)
               const pending = hasPendingAmount(enrollment, today)
@@ -217,7 +217,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
               return (
                 <li
                   key={enrollment.id}
-                  className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4 shadow-raised"
+                  className="flex flex-col gap-snug rounded-card border border-border bg-surface p-4 shadow-raised"
                   data-testid={`class-detail-enrollment-${enrollment.id}`}
                 >
                   <div className="flex flex-col gap-0.5">
@@ -247,7 +247,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
                     )}
                   </div>
 
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-tight">
                     <Button
                       type="button"
                       variant="ghost"
@@ -292,7 +292,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
             formData.set('classId', classDetail.id)
             return run(() => setClassPricesAction(formData), 'Tabela de preços salva.')
           }}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-base"
           noValidate
         >
           <p className="text-sm text-on-surface-muted">
@@ -346,7 +346,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
               formData.set('enrollmentId', dialog.enrollment.id)
               return run(() => changeEnrollmentAmountAction(formData), 'Valor da matrícula alterado.')
             }}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-base"
             noValidate
           >
             <p className="text-on-surface">
@@ -393,7 +393,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
               formData.set('enrollmentId', dialog.enrollment.id)
               return run(() => changeEnrollmentDaysAction(formData), 'Dias da matrícula alterados.')
             }}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-base"
             noValidate
           >
             <p className="text-on-surface">
@@ -449,7 +449,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
               formData.set('enrollmentId', dialog.enrollment.id)
               return run(() => endEnrollmentAction(formData), 'Matrícula encerrada.')
             }}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-base"
             noValidate
           >
             <p className="text-on-surface">
@@ -475,7 +475,7 @@ export function ClassDetailView({ classDetail, enrollments }: ClassDetailViewPro
               <Alert data-testid="class-detail-view-error-5">{error}</Alert>
             )}
 
-            <div className="flex gap-2">
+            <div className="flex gap-tight">
               <Button
                 type="button"
                 variant="ghost"

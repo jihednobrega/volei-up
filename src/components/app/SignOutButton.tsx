@@ -5,10 +5,14 @@ import { Button } from '@/components/ui/Button'
 import { signOutAction } from '@/lib/actions/auth'
 
 interface SignOutButtonProps {
-  readonly variant?: 'ghost' | 'primary'
+  readonly variant?: 'ghost' | 'ghost-inverse' | 'primary'
+  readonly 'data-testid'?: string
 }
 
-export function SignOutButton({ variant = 'ghost' }: SignOutButtonProps) {
+export function SignOutButton({
+  variant = 'ghost',
+  'data-testid': testId = 'signout-button',
+}: SignOutButtonProps) {
   const [isPending, startTransition] = useTransition()
 
   return (
@@ -17,7 +21,7 @@ export function SignOutButton({ variant = 'ghost' }: SignOutButtonProps) {
       variant={variant}
       disabled={isPending}
       onClick={() => startTransition(() => void signOutAction())}
-      data-testid="signout-button"
+      data-testid={testId}
     >
       {isPending ? 'Saindo…' : 'Sair'}
     </Button>

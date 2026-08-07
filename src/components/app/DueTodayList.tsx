@@ -2,14 +2,17 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
+import { MessageCircle } from 'lucide-react'
 
 import { Button } from '@/components/ui/Button'
 import { Alert } from '@/components/ui/Alert'
+import { Avatar } from '@/components/ui/Avatar'
 import { Card } from '@/components/ui/Card'
 import { LinkButton } from '@/components/ui/LinkButton'
 import { Modal } from '@/components/ui/Modal'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Money } from '@/components/ui/Money'
+import { StateIcon } from '@/components/ui/StatusIcon'
 import { billingLinkAction } from '@/lib/actions/billing'
 import type { DueToday } from '@/lib/actions/reports'
 
@@ -87,22 +90,25 @@ export function DueTodayList({ dues, referenceMonth }: DueTodayListProps) {
   }
 
   return (
-    <div className="flex flex-col gap-2" data-testid="due-today-list">
+    <div className="flex flex-col gap-tight" data-testid="due-today-list">
       {error !== undefined && (
         <Alert data-testid="due-today-error">{error}</Alert>
       )}
 
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-tight">
         {dues.map((due) => (
           <Card
             as="li"
             key={due.enrollmentId}
             data-testid={`due-today-row-${due.enrollmentId}`}
           >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex flex-col gap-0.5">
-                <span className="text-body font-medium text-on-surface">{due.studentName}</span>
-                <span className="text-sm text-on-surface-muted">{due.className}</span>
+            <div className="flex items-start justify-between gap-snug">
+              <div className="flex items-center gap-snug">
+                <Avatar name={due.studentName} data-testid={`due-today-avatar-${due.enrollmentId}`} />
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-body font-medium text-on-surface">{due.studentName}</span>
+                  <span className="text-sm text-on-surface-muted">{due.className}</span>
+                </div>
               </div>
 
               <div className="flex flex-col items-end gap-0.5">
@@ -110,9 +116,10 @@ export function DueTodayList({ dues, referenceMonth }: DueTodayListProps) {
 
                 {due.settled && (
                   <span
-                    className="text-sm font-medium text-success"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-success"
                     data-testid={`due-today-settled-${due.enrollmentId}`}
                   >
+                    <StateIcon state="settled" />
                     Pago
                   </span>
                 )}
@@ -163,7 +170,7 @@ export function DueTodayList({ dues, referenceMonth }: DueTodayListProps) {
         data-testid="due-today-preview-modal"
       >
         {preview !== null && (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-base">
             <p className="text-sm text-on-surface-muted">
               Para {preview.recipientKind === 'GUARDIAN' ? 'o responsável' : 'o aluno'}:{' '}
               <strong className="text-on-surface">{preview.recipientName}</strong>
@@ -176,11 +183,15 @@ export function DueTodayList({ dues, referenceMonth }: DueTodayListProps) {
               {preview.message}
             </p>
 
-            <div className="flex gap-2">
+            {/*
+              ⚠️ Não é 50/50. "Abrir WhatsApp" é a ação de verdade desta
+              tela — cresce (`flex-1`) e carrega o ícone; "Cancelar" só sai do
+              caminho, do tamanho do próprio texto.
+            */}
+            <div className="flex gap-tight">
               <Button
                 type="button"
                 variant="ghost"
-                fullWidth
                 onClick={() => setPreview(null)}
                 data-testid="due-today-preview-cancel"
               >
@@ -197,6 +208,11 @@ export function DueTodayList({ dues, referenceMonth }: DueTodayListProps) {
                 semântica. Antes era um `<a>` estilizado à mão ao lado de um
                 `<Button>` de verdade — dois componentes diferentes no mesmo
                 par de ações, com hover divergente entre si.
+
+                ⚠️ `MessageCircle`, não o logo do WhatsApp: lucide-react não
+                inclui ícones de marca, e reproduzir o glifo proprietário à
+                mão traria um problema de licenciamento que um ícone
+                genérico de mensagem não tem.
               */}
               <LinkButton
                 href={preview.url}
@@ -206,6 +222,7 @@ export function DueTodayList({ dues, referenceMonth }: DueTodayListProps) {
                 className="flex-1"
                 data-testid="due-today-preview-open"
               >
+                <MessageCircle size={18} aria-hidden="true" />
                 Abrir WhatsApp
               </LinkButton>
             </div>

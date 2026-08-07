@@ -108,7 +108,7 @@ export function UserManagement({ users, branches }: UserManagementProps) {
           data-testid="user-management-empty"
         />
       ) : (
-        <ul className="flex flex-col gap-2" data-testid="user-management-list">
+        <ul className="flex flex-col gap-tight" data-testid="user-management-list">
           {users.map((user) => (
             <Card
               as="li"
@@ -116,7 +116,7 @@ export function UserManagement({ users, branches }: UserManagementProps) {
               key={user.id}
               data-testid={`user-management-row-${user.id}`}
             >
-              <div className="flex flex-col gap-0.5 md:min-w-0 md:flex-1 md:flex-row md:items-baseline md:gap-3">
+              <div className="flex flex-col gap-0.5 md:min-w-0 md:flex-1 md:flex-row md:items-baseline md:gap-snug">
                 <p className="font-medium text-on-surface">
                   {user.name}
                   {!user.active && (
@@ -127,7 +127,7 @@ export function UserManagement({ users, branches }: UserManagementProps) {
                 <p className="text-sm text-on-surface-muted">{ROLE_LABEL[user.role]}</p>
               </div>
 
-              <div className="flex flex-wrap gap-2 md:shrink-0 md:flex-nowrap">
+              <div className="flex flex-wrap gap-tight md:shrink-0 md:flex-nowrap">
                 {user.role === 'TEACHER' && (
                   <Button
                     type="button"
@@ -162,7 +162,7 @@ export function UserManagement({ users, branches }: UserManagementProps) {
       >
         <ActionForm
           action={(formData) => run(() => createTeacherAction(formData), 'Acesso criado. A senha provisória precisa ser trocada no primeiro acesso.')}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-base"
           noValidate
         >
           <Field
@@ -192,10 +192,10 @@ export function UserManagement({ users, branches }: UserManagementProps) {
             data-testid="user-management-create-password-input"
           />
 
-          <fieldset className="flex flex-col gap-2">
+          <fieldset className="flex flex-col gap-tight">
             <legend className="text-sm font-medium text-on-surface">Unidades</legend>
             {branches.map((branch) => (
-              <label key={branch.id} className="flex min-h-touch items-center gap-2">
+              <label key={branch.id} className="flex min-h-touch items-center gap-tight">
                 <input
                   type="checkbox"
                   name="branchIds"
@@ -238,7 +238,7 @@ export function UserManagement({ users, branches }: UserManagementProps) {
               formData.set('userId', dialog.user.id)
               return run(() => resetTeacherPasswordAction(formData), 'Senha redefinida.')
             }}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-base"
             noValidate
           >
             <p className="text-on-surface">
@@ -286,7 +286,7 @@ export function UserManagement({ users, branches }: UserManagementProps) {
               formData.set('active', String(!dialog.user.active))
               return run(() => toggleUserActiveAction(formData), 'Acesso atualizado.')
             }}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-base"
           >
             <p className="text-on-surface">
               {dialog.user.active ? (
@@ -305,7 +305,7 @@ export function UserManagement({ users, branches }: UserManagementProps) {
               <Alert data-testid="user-management-error-3">{error}</Alert>
             )}
 
-            <div className="flex gap-2">
+            <div className="flex gap-tight">
               <Button
                 type="button"
                 variant="ghost"

@@ -9,6 +9,9 @@ import { SignOutButton } from '@/components/app/SignOutButton'
  * protege a navegação, a guarda protege a operação.
  */
 
+/** Mesma razão do `/login`: nonce por requisição exige renderização dinâmica. */
+export const dynamic = 'force-dynamic'
+
 export default async function ChangePasswordPage() {
   const { user } = await requireUser()
 
@@ -17,15 +20,15 @@ export default async function ChangePasswordPage() {
       className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-8 px-5 py-10"
       data-testid="change-password-page"
     >
-      <header className="flex flex-col gap-2 text-center">
-        <h1 className="text-2xl font-semibold text-primary">Definir nova senha</h1>
+      <header className="flex flex-col gap-tight">
+        <h1 className="text-title font-bold tracking-tight text-primary">Definir nova senha</h1>
         <p className="text-on-surface-muted">{user.name}</p>
       </header>
 
       <ChangePasswordForm required={user.mustChangePassword} />
 
       {/* Única saída possível quando a troca é obrigatória. */}
-      <div className="text-center">
+      <div>
         <SignOutButton variant="ghost" />
       </div>
     </main>

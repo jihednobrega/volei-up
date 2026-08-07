@@ -88,7 +88,7 @@ export function BillingMessageForm({ initialBody }: BillingMessageFormProps) {
         }
       />
 
-      <ActionForm action={submit} className="flex flex-col gap-4" noValidate>
+      <ActionForm action={submit} className="flex flex-col gap-base" noValidate>
         <TextareaField
           label="Mensagem"
           name="body"
@@ -102,7 +102,7 @@ export function BillingMessageForm({ initialBody }: BillingMessageFormProps) {
           data-testid="billing-message-input"
         />
 
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-hair">
           <p className="text-sm font-medium text-on-surface">Marcadores</p>
           <p className="text-sm text-on-surface-muted" data-testid="billing-message-markers">
             {MARKERS.join(' · ')}
@@ -113,7 +113,7 @@ export function BillingMessageForm({ initialBody }: BillingMessageFormProps) {
           Atualizada a cada tecla. É assim que o dono percebe um marcador
           escrito errado — sem o sistema precisar recusar o texto.
         */}
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-hair">
           <p className="text-sm font-medium text-on-surface">Como vai ficar</p>
           <p
             className="whitespace-pre-wrap rounded-lg bg-surface-muted px-3 py-2 text-on-surface"
@@ -133,7 +133,7 @@ export function BillingMessageForm({ initialBody }: BillingMessageFormProps) {
           </p>
         )}
 
-        <div className="flex gap-2">
+        <div className="flex gap-tight">
           <Button
             type="button"
             variant="ghost"

@@ -34,7 +34,7 @@ export default function RouteError({
 
   return (
     <main
-      className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center gap-6 px-4 text-center"
+      className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center gap-loose px-4 text-center"
       data-testid="route-error-container"
     >
       <h1 className="text-2xl font-semibold text-brand-800">Algo não funcionou</h1>

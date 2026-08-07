@@ -14,6 +14,7 @@
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/Button'
+import { Alert } from '@/components/ui/Alert'
 import { ActionForm } from '@/components/ui/ActionForm'
 import { Field } from '@/components/ui/Field'
 import { signInAction } from '@/lib/actions/auth'
@@ -68,15 +69,14 @@ export function SignInForm() {
         data-testid="signin-form-password-input"
       />
 
-      {error !== undefined && (
-        <p
-          role="alert"
-          className="rounded-lg bg-accent-50 px-3 py-2 text-sm font-medium text-danger"
-          data-testid="signin-form-error"
-        >
-          {error}
-        </p>
-      )}
+      {/*
+        Antes esta mensagem vinha sobre fundo CORAL claro (`bg-accent-50`).
+        O coral é cor de marca, reservado ao destaque; erro tem vermelho
+        próprio justamente para que "olhe aqui" e "algo deu errado" não se
+        confundam — regra declarada em `globals.css`. A tela de entrada, que é
+        onde o erro mais aparece, era uma das duas que a contrariavam.
+      */}
+      {error !== undefined && <Alert data-testid="signin-form-error">{error}</Alert>}
 
       <Button
         type="submit"

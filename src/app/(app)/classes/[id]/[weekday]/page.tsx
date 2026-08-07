@@ -110,11 +110,11 @@ export default async function AttendanceListPage({ params }: PageProps) {
             Corpo grande e alto contraste: leitura rápida, em pé, sob sol.
             Lista semântica para que o leitor de tela anuncie a contagem.
           */}
-          <ol className="flex flex-col gap-2" data-testid="attendance-list-items">
+          <ol className="flex flex-col gap-tight" data-testid="attendance-list-items">
             {students.map((student, index) => (
               <li
                 key={student.id}
-                className="flex min-h-touch items-center gap-3 rounded-card border border-border bg-surface px-4 py-3 shadow-raised"
+                className="flex min-h-touch items-center gap-snug rounded-card border border-border bg-surface px-4 py-3 shadow-raised"
                 data-testid={`attendance-list-item-${student.id}`}
               >
                 <span className="w-6 shrink-0 text-sm tabular-nums text-on-surface-muted">

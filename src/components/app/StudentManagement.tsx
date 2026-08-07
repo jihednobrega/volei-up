@@ -6,6 +6,7 @@ import Link from 'next/link'
 
 import { Button } from '@/components/ui/Button'
 import { SearchField } from '@/components/ui/SearchField'
+import { Avatar } from '@/components/ui/Avatar'
 import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -140,7 +141,7 @@ export function StudentManagement({ students, classes }: StudentManagementProps)
           NFR-47 depois que a regra global de altura mínima deixou de deformar
           checkboxes.
         */}
-        <label className="flex min-h-touch items-center gap-2 text-sm text-on-surface">
+        <label className="flex min-h-touch items-center gap-tight text-sm text-on-surface">
           <input
             type="checkbox"
             checked={showInactive}
@@ -171,7 +172,7 @@ export function StudentManagement({ students, classes }: StudentManagementProps)
           data-testid="student-management-empty"
         />
       ) : (
-        <ul className="flex flex-col gap-2" data-testid="student-management-list">
+        <ul className="flex flex-col gap-tight" data-testid="student-management-list">
           {visible.map((student) => (
             <Card
               as="li"
@@ -183,17 +184,20 @@ export function StudentManagement({ students, classes }: StudentManagementProps)
                   situação por mês (US-06). */}
               <Link
                 href={`/students/${student.id}`}
-                className="flex flex-col gap-0.5 md:min-w-0 md:flex-1 md:flex-row md:items-baseline md:gap-3"
+                className="flex items-center gap-snug md:min-w-0 md:flex-1"
                 data-testid={`student-management-profile-link-${student.id}`}
               >
-                <span className="text-body font-medium text-on-surface">
-                  {student.name}
-                  {!student.active && (
-                    <Badge className="ml-2" data-testid="student-management-badge">inativo</Badge>
-                  )}
-                </span>
-                <span className="text-sm text-on-surface-muted">
-                  {ageOn(student.birthDate, new Date())} anos
+                <Avatar name={student.name} data-testid={`student-management-avatar-${student.id}`} />
+                <span className="flex flex-col gap-0.5 md:flex-row md:items-baseline md:gap-snug">
+                  <span className="text-body font-medium text-on-surface">
+                    {student.name}
+                    {!student.active && (
+                      <Badge className="ml-2" data-testid="student-management-badge">inativo</Badge>
+                    )}
+                  </span>
+                  <span className="text-sm text-on-surface-muted">
+                    {ageOn(student.birthDate, new Date())} anos
+                  </span>
                 </span>
               </Link>
 
@@ -209,7 +213,7 @@ export function StudentManagement({ students, classes }: StudentManagementProps)
                 para um aluno específico: são três caminhos equivalentes. Quem
                 dita a hierarquia é a tela, e a tela é de consulta e cadastro.
               */}
-              <div className="flex flex-wrap gap-2 md:shrink-0 md:flex-nowrap">
+              <div className="flex flex-wrap gap-tight md:shrink-0 md:flex-nowrap">
                 {student.active && (
                   <Button
                     type="button"
@@ -310,7 +314,7 @@ export function StudentManagement({ students, classes }: StudentManagementProps)
               formData.set('studentId', dialog.student.id)
               return run(() => deactivateStudentAction(formData), 'Aluno inativado. O histórico de pagamentos foi preservado.')
             }}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-base"
           >
             <p className="text-on-surface">
               <strong>{dialog.student.name}</strong> sai das listas de chamada e as matrículas dele
@@ -331,7 +335,7 @@ export function StudentManagement({ students, classes }: StudentManagementProps)
               <Alert data-testid="student-management-error-2">{error}</Alert>
             )}
 
-            <div className="flex gap-2">
+            <div className="flex gap-tight">
               <Button
                 type="button"
                 variant="ghost"

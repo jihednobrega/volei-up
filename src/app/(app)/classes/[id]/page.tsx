@@ -1,20 +1,39 @@
 import { notFound } from 'next/navigation'
+import type { Weekday } from '@prisma/client'
 
-import { requireOwner } from '@/lib/auth'
+import { requireUser } from '@/lib/auth'
 import { readActiveBranchCookie } from '@/lib/actions/branches'
 import { findClassById } from '@/lib/db/classes'
 import { findEnrollmentsOfClass } from '@/lib/db/enrollments'
+import {
+  findStudentsInClassOnDay,
+  findTeacherClassById,
+  type TeacherStudentView,
+} from '@/lib/db/teacher'
+import { mergeRosterByDay } from '@/lib/domain/teacher-roster'
 import { ClassDetailView } from '@/components/app/ClassDetailView'
+import { TeacherClassRosterView } from '@/components/app/TeacherClassRosterView'
 
 /**
- * Detalhe da turma — US-08, US-10, US-12.
+ * Detalhe da turma — US-08, US-10, US-12, US-13, US-19.
  *
- * ⚠️ Exclusiva do dono. O professor chega à lista de chamada pela tela
- * inicial, direto no dia — nunca por aqui, onde há valores.
+ * ⚠️ Mesma rota, conteúdo diferente por papel — não a mesma tela com algo
+ * escondido.
  *
- * `findClassById` filtra pelo escopo de filial, então uma turma de outra
- * filial devolve `null` e vira 404: a resposta é a mesma de uma turma
- * inexistente, sem revelar que ela existe em outro lugar (RN-103).
+ *   OWNER    vê preço, matrícula e valor (`ClassDetailView`).
+ *   TEACHER  vê só o nome da turma e uma lista única de alunos, cada um com
+ *            o selo dos dias em que treina, mais um filtro por dia único
+ *            (`TeacherClassRosterView`) — sem seção repetida por dia, que
+ *            numa turma grande vira rolagem longa e mostra o mesmo aluno
+ *            várias vezes. `findTeacherClassById` e `findStudentsInClassOnDay`
+ *            vêm do módulo restrito (INV-06), que nunca busca o dado
+ *            financeiro. Não há filtro a esconder depois: o campo protegido
+ *            nunca sai do banco.
+ *
+ * `findClassById` e `findTeacherClassById` filtram por escopo, então uma
+ * turma fora do alcance devolve `null` e vira 404 — a mesma resposta de uma
+ * turma inexistente, sem revelar que ela existe em outro lugar (RN-103,
+ * RN-97).
  */
 
 export const dynamic = 'force-dynamic'
@@ -27,7 +46,29 @@ export default async function ClassDetailPage({ params }: PageProps) {
   const { id } = await params
 
   const branch = await readActiveBranchCookie()
-  const { scope } = await requireOwner(branch)
+  const { user, scope } = await requireUser(branch)
+
+  if (user.role === 'TEACHER') {
+    const classDetail = await findTeacherClassById(user.id, scope.active, id)
+    if (classDetail === null) notFound()
+
+    // Um `findMany` por dia de treino, em paralelo — a turma tem poucos dias
+    // (no máximo sete), então isto continua sendo uma única tela rápida, não
+    // um N+1 por aluno.
+    const reference = new Date()
+    const rosters = await Promise.all(
+      classDetail.days.map(
+        async (day): Promise<readonly [Weekday, readonly TeacherStudentView[]]> => [
+          day,
+          await findStudentsInClassOnDay(user.id, scope.active, id, day, reference),
+        ],
+      ),
+    )
+
+    const students = mergeRosterByDay(rosters)
+
+    return <TeacherClassRosterView classDetail={classDetail} students={students} />
+  }
 
   const classDetail = await findClassById(scope, id)
   if (classDetail === null) notFound()

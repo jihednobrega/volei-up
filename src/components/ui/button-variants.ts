@@ -22,13 +22,16 @@
  * =============================================================================
  */
 
-export type ButtonVariant = 'primary' | 'accent' | 'ghost' | 'danger'
+export type ButtonVariant = 'primary' | 'accent' | 'ghost' | 'ghost-inverse' | 'danger'
 
 export const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: 'bg-primary text-on-primary hover:bg-brand-600',
   // Texto marinho sobre coral. Não trocar por branco.
   accent: 'bg-accent text-on-accent hover:bg-accent-500',
   ghost: 'border border-border-strong bg-transparent text-brand-700 hover:bg-surface-muted',
+  // `ghost`, mas para fundo marinho (cabeçalho mobile) — `ghost` normal fica
+  // invisível ali: texto e borda marinhos sobre fundo marinho.
+  'ghost-inverse': 'border border-brand-200 bg-transparent text-on-primary hover:bg-brand-600',
   danger: 'bg-danger text-on-danger hover:opacity-90',
 }
 
@@ -36,7 +39,7 @@ export const VARIANT_CLASSES: Record<ButtonVariant, string> = {
  * Base compartilhada. `min-h-touch` garante o alvo de 44px do NFR-47.
  */
 export const BUTTON_BASE =
-  'min-h-touch inline-flex items-center justify-center gap-2 rounded-control px-5 font-medium transition-colors'
+  'min-h-touch inline-flex items-center justify-center gap-tight rounded-full px-5 font-medium transition-colors'
 
 /**
  * ⚠️ Desabilitado NÃO usa `opacity-50`.

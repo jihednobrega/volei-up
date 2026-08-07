@@ -41,6 +41,22 @@ const WEEKDAY_BY_INDEX: readonly Weekday[] = [
   'SATURDAY',
 ] as const
 
+/**
+ * "Hoje", resolvido no fuso da escola e normalizado para meio-dia UTC — o
+ * mesmo formato que `resolveDueDate` e `startOfMonth` esperam ao comparar
+ * datas por dia de calendário, em vez de por instante (INV-05).
+ *
+ * ⚠️ Sem isso, código que compara `new Date()` bruto contra um dia de
+ * vencimento usa o dia **UTC** do instante. Entre 21h e 23h59 no horário de
+ * Brasília, o dia UTC já virou amanhã — e um vencimento de hoje some da
+ * lista "Vencimentos de hoje" justamente à noite, quando o dono costuma
+ * lançar o pagamento que recebeu na quadra.
+ */
+export function todayInSchoolTimezone(now: Date = new Date()): Date {
+  const zoned = new TZDate(now, SCHOOL_TIMEZONE)
+  return new Date(Date.UTC(zoned.getFullYear(), zoned.getMonth(), zoned.getDate(), 12, 0, 0, 0))
+}
+
 /** Dia da semana de uma data, no fuso da escola. */
 export function weekdayOf(date: Date): Weekday {
   const index = new TZDate(date, SCHOOL_TIMEZONE).getDay()

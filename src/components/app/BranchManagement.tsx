@@ -93,7 +93,7 @@ export function BranchManagement({ branches }: { branches: readonly BranchRow[] 
         </Callout>
       )}
 
-      <ul className="flex flex-col gap-2" data-testid="branch-management-list">
+      <ul className="flex flex-col gap-tight" data-testid="branch-management-list">
         {branches.map((branch) => (
           <Card
             as="li"
@@ -107,7 +107,7 @@ export function BranchManagement({ branches }: { branches: readonly BranchRow[] 
               )}
             </p>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-tight">
               <Button
                 type="button"
                 variant="ghost"
@@ -139,7 +139,7 @@ export function BranchManagement({ branches }: { branches: readonly BranchRow[] 
       >
         <ActionForm
           action={(formData) => run(() => createBranchAction(formData), 'Unidade cadastrada.')}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-base"
           noValidate
         >
           <Field
@@ -180,7 +180,7 @@ export function BranchManagement({ branches }: { branches: readonly BranchRow[] 
               formData.set('branchId', dialog.branch.id)
               return run(() => updateBranchAction(formData), 'Unidade atualizada.')
             }}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-base"
             noValidate
           >
             <Field
@@ -227,7 +227,7 @@ export function BranchManagement({ branches }: { branches: readonly BranchRow[] 
               formData.set('active', String(!dialog.branch.active))
               return run(() => toggleBranchActiveAction(formData), 'Unidade atualizada.')
             }}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-base"
           >
             <p className="text-on-surface">
               {dialog.branch.active ? (
@@ -246,7 +246,7 @@ export function BranchManagement({ branches }: { branches: readonly BranchRow[] 
               <Alert data-testid="branch-management-error-3">{error}</Alert>
             )}
 
-            <div className="flex gap-2">
+            <div className="flex gap-tight">
               <Button
                 type="button"
                 variant="ghost"

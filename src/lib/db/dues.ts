@@ -47,7 +47,7 @@ export async function findActiveEnrollmentsForDues(
 ): Promise<DueCandidateRow[]> {
   const rows = await prisma.enrollment.findMany({
     where: {
-      branchId: { in: [...scope.allowed] },
+      branchId: scope.active,
       active: true,
       // Turma inativa não gera cobrança: o aluno não está treinando.
       class: { active: true },
@@ -112,7 +112,7 @@ export async function findMonthPaymentsFor(
 
   const rows = await prisma.payment.findMany({
     where: {
-      branchId: { in: [...scope.allowed] },
+      branchId: scope.active,
       enrollmentId: { in: [...enrollmentIds] },
       type: 'MONTHLY_FEE',
       referenceMonth,

@@ -41,7 +41,7 @@ export function PageHeader({ title, back, action, meta, 'data-testid': testId }:
         </Link>
       )}
 
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-snug">
         <h1 className="text-title font-bold text-on-surface">{title}</h1>
         {action}
       </div>

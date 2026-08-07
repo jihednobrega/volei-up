@@ -159,9 +159,11 @@
   /* ---- Forma ----
      Antes havia três raios escolhidos sem critério (rounded, lg, xl), em 59
      ocorrências. Agora o raio comunica o PAPEL do elemento. */
-  --radius-control: 0.375rem; /* botão, campo, badge */
-  --radius-card: 0.625rem; /* card, painel */
-  --radius-overlay: 0.875rem; /* modal */
+  --radius-control: 0.375rem; /* badge, chip, alerta, botão de fechar do modal — não os campos de
+    formulário, que usam rounded-full diretamente (Field, AmountField, SelectField, SearchField,
+    BranchSelector) para casar com o pill dos botões (button-variants.ts) */
+  --radius-card: 2rem; /* card, painel — 32px */
+  --radius-overlay: 2.5rem; /* modal — acima do card (32px) para manter a hierarquia ascendente, 40px */
 
   /* ---- Elevação ----
      Antes o projeto não tinha NENHUMA sombra: o modal era visualmente

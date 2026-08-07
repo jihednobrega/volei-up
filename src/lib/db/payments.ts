@@ -152,7 +152,7 @@ export async function reversePayment(
   await prisma.payment.updateMany({
     // `updateMany` com filtro de filial em vez de `update` por id: um id de
     // outra filial não altera nada, em vez de alterar o registro alheio.
-    where: { id, branchId: { in: [...scope.allowed] }, reversedAt: null },
+    where: { id, branchId: scope.active, reversedAt: null },
     data: { reversedAt, reversalReason: reason },
   })
 }
@@ -167,7 +167,7 @@ export function findPaymentById(
 ): Promise<PaymentDetail | null> {
   return prisma.payment
     .findFirst({
-      where: { id, branchId: { in: [...scope.allowed] } },
+      where: { id, branchId: scope.active },
       select: DETAIL_SELECT,
     })
     .then((row) => (row === null ? null : toDetail(row)))
@@ -179,7 +179,7 @@ export async function findPaymentsOfEnrollment(
   enrollmentId: string,
 ): Promise<PaymentDetail[]> {
   const rows = await prisma.payment.findMany({
-    where: { enrollmentId, branchId: { in: [...scope.allowed] } },
+    where: { enrollmentId, branchId: scope.active },
     orderBy: [{ paidAt: 'desc' }, { createdAt: 'desc' }],
     select: DETAIL_SELECT,
   })
@@ -199,7 +199,7 @@ export async function findPaymentsOfStudent(
 ): Promise<PaymentDetail[]> {
   const rows = await prisma.payment.findMany({
     where: {
-      branchId: { in: [...scope.allowed] },
+      branchId: scope.active,
       enrollment: { studentId },
     },
     orderBy: [{ paidAt: 'desc' }, { createdAt: 'desc' }],
@@ -226,7 +226,7 @@ export async function findPaymentsByMonth(
   const rows = await prisma.payment.findMany({
     where: {
       enrollmentId,
-      branchId: { in: [...scope.allowed] },
+      branchId: scope.active,
       type: 'MONTHLY_FEE',
       referenceMonth: { not: null },
     },
@@ -256,7 +256,7 @@ export async function findPaymentsOfMonth(
   return prisma.payment.findMany({
     where: {
       enrollmentId,
-      branchId: { in: [...scope.allowed] },
+      branchId: scope.active,
       type: 'MONTHLY_FEE',
       referenceMonth: startOfMonth(referenceMonth),
     },
@@ -270,7 +270,7 @@ export async function findTypedPaymentsOfEnrollment(
   enrollmentId: string,
 ): Promise<{ amount: Cents; reversedAt: Date | null; type: PaymentType }[]> {
   return prisma.payment.findMany({
-    where: { enrollmentId, branchId: { in: [...scope.allowed] } },
+    where: { enrollmentId, branchId: scope.active },
     select: { amount: true, reversedAt: true, type: true },
   })
 }
@@ -283,7 +283,7 @@ export async function findPaymentsInPeriod(
 ): Promise<{ amount: Cents; reversedAt: Date | null }[]> {
   return prisma.payment.findMany({
     where: {
-      branchId: { in: [...scope.allowed] },
+      branchId: scope.active,
       paidAt: { gte: from, lte: to },
     },
     select: { amount: true, reversedAt: true },
@@ -315,7 +315,7 @@ export async function findPayableStudents(
 ): Promise<PayableStudentRow[]> {
   const rows = await prisma.student.findMany({
     where: {
-      branchId: { in: [...scope.allowed] },
+      branchId: scope.active,
       active: true,
       // Aluno sem matrícula ativa não tem o que pagar, e só ocuparia espaço
       // na lista que o dono percorre com pressa.
@@ -353,7 +353,7 @@ export async function findLastPaymentMethod(
   scope: BranchScope,
 ): Promise<PaymentMethod | null> {
   const last = await prisma.payment.findFirst({
-    where: { branchId: { in: [...scope.allowed] } },
+    where: { branchId: scope.active },
     orderBy: { createdAt: 'desc' },
     select: { method: true },
   })

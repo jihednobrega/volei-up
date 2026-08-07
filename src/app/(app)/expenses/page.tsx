@@ -38,7 +38,7 @@ export default async function ExpensesPage() {
 
   const [expenses, categories, payments, cutoff] = await Promise.all([
     findExpensesInPeriod(scope, from, to),
-    findCategories(scope),
+    findCategories(),
     findPaymentsForReport(scope, from, to),
     findCutoffDate(),
   ])

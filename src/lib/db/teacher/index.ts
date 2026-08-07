@@ -55,6 +55,11 @@ export interface TeacherClassView {
   readonly schedule: string
 }
 
+/** Mesmo contrato, acrescido dos dias da semana — usado fora do filtro "hoje". */
+export interface TeacherClassWithDaysView extends TeacherClassView {
+  readonly days: readonly Weekday[]
+}
+
 /**
  * Campos permitidos, em tempo de execução.
  *
@@ -65,6 +70,7 @@ export interface TeacherClassView {
  */
 export const TEACHER_STUDENT_FIELDS = ['id', 'name'] as const
 export const TEACHER_CLASS_FIELDS = ['id', 'name', 'schedule'] as const
+export const TEACHER_CLASS_WITH_DAYS_FIELDS = ['id', 'name', 'schedule', 'days'] as const
 
 /**
  * Campos que jamais podem atravessar este módulo, para nenhum papel.
@@ -145,6 +151,71 @@ export async function findTeacherClassesOnDay(
     // Projeção fixa. Nenhum campo além destes três.
     select: { id: true, name: true, schedule: true },
   })
+}
+
+/**
+ * Todas as turmas ativas do professor, com os dias que cada uma treina.
+ *
+ * "Turmas de hoje" (`findTeacherClassesOnDay`) continua sendo a tela de
+ * entrada — é o fluxo de três toques que o professor usa na quadra. Esta
+ * consulta alimenta uma segunda lista, abaixo dela, para quando ele quer ver
+ * o conjunto inteiro das turmas em que dá aula, não só as de hoje.
+ */
+export async function findAllTeacherClasses(
+  teacherId: string,
+  branchId: string,
+): Promise<readonly TeacherClassWithDaysView[]> {
+  const rows = await prisma.class.findMany({
+    where: { teacherId, branchId, active: true },
+    orderBy: { name: 'asc' },
+    // Projeção fixa: os três campos de sempre, mais os dias da semana.
+    select: {
+      id: true,
+      name: true,
+      schedule: true,
+      days: { select: { weekday: true } },
+    },
+  })
+
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    schedule: row.schedule,
+    days: row.days.map((day) => day.weekday),
+  }))
+}
+
+/**
+ * Uma turma do professor, com os dias que ela treina — para a tela em que
+ * ele escolhe o dia antes de ver a chamada.
+ *
+ * `null` cobre dois casos ao mesmo tempo, de propósito: turma inexistente e
+ * turma de outro professor. A página decide o que fazer com isso (RN-97) —
+ * esta consulta só nunca devolve dado de turma alheia.
+ */
+export async function findTeacherClassById(
+  teacherId: string,
+  branchId: string,
+  classId: string,
+): Promise<TeacherClassWithDaysView | null> {
+  const row = await prisma.class.findFirst({
+    where: { id: classId, teacherId, branchId, active: true },
+    select: {
+      id: true,
+      name: true,
+      schedule: true,
+      days: { select: { weekday: true } },
+    },
+  })
+
+  if (row === null) return null
+
+  return {
+    id: row.id,
+    name: row.name,
+    schedule: row.schedule,
+    days: row.days.map((day) => day.weekday),
+  }
 }
 
 /**

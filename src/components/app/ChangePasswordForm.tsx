@@ -9,6 +9,7 @@
  */
 
 import { useRouter } from 'next/navigation'
+import { useSession } from 'next-auth/react'
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Alert } from '@/components/ui/Alert'
@@ -24,6 +25,7 @@ interface ChangePasswordFormProps {
 
 export function ChangePasswordForm({ required }: ChangePasswordFormProps) {
   const router = useRouter()
+  const { update } = useSession()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | undefined>(undefined)
   const [done, setDone] = useState(false)
@@ -40,6 +42,14 @@ export function ChangePasswordForm({ required }: ChangePasswordFormProps) {
       }
 
       setDone(true)
+
+      // A troca grava `mustChangePassword: false` no banco, mas o middleware
+      // decide pelo token de sessão, não pelo banco (RN-22 vive na ação, não
+      // aqui). Sem atualizar o token, ele continua marcando a troca como
+      // pendente e redireciona de volta para cá — a tela ficava presa em
+      // "Redirecionando…" porque o destino era sempre esta mesma página.
+      await update({ mustChangePassword: false })
+
       router.replace('/')
       router.refresh()
     })

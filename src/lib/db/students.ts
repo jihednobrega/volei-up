@@ -63,7 +63,7 @@ export function findStudents(
 ): Promise<StudentListItem[]> {
   return prisma.student.findMany({
     where: {
-      branchId: { in: [...scope.allowed] },
+      branchId: scope.active,
       ...(options.includeInactive === true ? {} : { active: true }),
     },
     orderBy: [{ active: 'desc' }, { name: 'asc' }],
@@ -83,7 +83,7 @@ export function searchStudentsByName(
 ): Promise<StudentListItem[]> {
   return prisma.student.findMany({
     where: {
-      branchId: { in: [...scope.allowed] },
+      branchId: scope.active,
       active: true,
       name: { contains: term, mode: 'insensitive' },
     },
@@ -101,7 +101,7 @@ export function findStudentById(
     // `findFirst` com filtro de filial, não `findUnique` por id: informar o
     // identificador de um aluno de outra filial não pode devolver dado
     // algum (RN-103).
-    where: { id, branchId: { in: [...scope.allowed] } },
+    where: { id, branchId: scope.active },
     select: DETAIL_SELECT,
   })
 }
@@ -113,7 +113,7 @@ export function findSiblingsByGuardianCpf(
 ): Promise<StudentListItem[]> {
   return prisma.student.findMany({
     where: {
-      branchId: { in: [...scope.allowed] },
+      branchId: scope.active,
       guardianCpf,
       active: true,
     },
@@ -167,7 +167,7 @@ export async function updateStudent(
   // `updateMany` com filtro de filial, seguido de leitura: garante que a
   // alteração não alcance registro de outra filial.
   await prisma.student.updateMany({
-    where: { id, branchId: { in: [...scope.allowed] } },
+    where: { id, branchId: scope.active },
     data: toColumns(data),
   })
   return findStudentById(scope, id) as Promise<StudentDetail>
@@ -186,11 +186,11 @@ export async function deactivateStudent(
 ): Promise<void> {
   await prisma.$transaction([
     prisma.student.updateMany({
-      where: { id, branchId: { in: [...scope.allowed] } },
+      where: { id, branchId: scope.active },
       data: { active: false },
     }),
     prisma.enrollment.updateMany({
-      where: { studentId: id, branchId: { in: [...scope.allowed] }, active: true },
+      where: { studentId: id, branchId: scope.active, active: true },
       data: { active: false, endedAt },
     }),
   ])
@@ -198,7 +198,7 @@ export async function deactivateStudent(
 
 export async function reactivateStudent(scope: BranchScope, id: string): Promise<void> {
   await prisma.student.updateMany({
-    where: { id, branchId: { in: [...scope.allowed] } },
+    where: { id, branchId: scope.active },
     data: { active: true },
   })
 }
@@ -209,7 +209,7 @@ export async function hasFinancialHistory(
   id: string,
 ): Promise<boolean> {
   const count = await prisma.enrollment.count({
-    where: { studentId: id, branchId: { in: [...scope.allowed] } },
+    where: { studentId: id, branchId: scope.active },
   })
   return count > 0
 }

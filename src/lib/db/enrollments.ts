@@ -116,7 +116,7 @@ export async function findEnrollmentById(
   id: string,
 ): Promise<EnrollmentDetail | null> {
   const row = await prisma.enrollment.findFirst({
-    where: { id, branchId: { in: [...scope.allowed] } },
+    where: { id, branchId: scope.active },
     select: DETAIL_SELECT,
   })
   return row === null ? null : toDetail(row)
@@ -127,7 +127,7 @@ export async function findEnrollmentsOfStudent(
   studentId: string,
 ): Promise<EnrollmentDetail[]> {
   const rows = await prisma.enrollment.findMany({
-    where: { studentId, branchId: { in: [...scope.allowed] } },
+    where: { studentId, branchId: scope.active },
     orderBy: [{ active: 'desc' }, { startedAt: 'desc' }],
     select: DETAIL_SELECT,
   })
@@ -139,7 +139,7 @@ export async function findEnrollmentsOfClass(
   classId: string,
 ): Promise<EnrollmentDetail[]> {
   const rows = await prisma.enrollment.findMany({
-    where: { classId, branchId: { in: [...scope.allowed] }, active: true },
+    where: { classId, branchId: scope.active, active: true },
     orderBy: { student: { name: 'asc' } },
     select: DETAIL_SELECT,
   })
@@ -153,7 +153,7 @@ export async function hasActiveEnrollmentInClass(
   classId: string,
 ): Promise<boolean> {
   const count = await prisma.enrollment.count({
-    where: { studentId, classId, branchId: { in: [...scope.allowed] }, active: true },
+    where: { studentId, classId, branchId: scope.active, active: true },
   })
   return count > 0
 }
@@ -174,7 +174,7 @@ export async function findOtherActiveEnrollments(
   const rows = await prisma.enrollment.findMany({
     where: {
       studentId,
-      branchId: { in: [...scope.allowed] },
+      branchId: scope.active,
       active: true,
       ...(exceptClassId === undefined ? {} : { classId: { not: exceptClassId } }),
     },
@@ -200,7 +200,7 @@ export async function setEnrollmentDays(
   days: readonly Weekday[],
 ): Promise<void> {
   const target = await prisma.enrollment.findFirst({
-    where: { id, branchId: { in: [...scope.allowed] } },
+    where: { id, branchId: scope.active },
     select: { id: true },
   })
   if (target === null) return
@@ -236,7 +236,7 @@ export async function scheduleAmountChange(
   effectiveFrom: Date,
 ): Promise<void> {
   await prisma.enrollment.updateMany({
-    where: { id, branchId: { in: [...scope.allowed] } },
+    where: { id, branchId: scope.active },
     data: { nextAmount, nextAmountEffectiveFrom: effectiveFrom },
   })
 }
@@ -254,7 +254,7 @@ export async function setCurrentAmount(
   monthlyAmount: Cents,
 ): Promise<void> {
   await prisma.enrollment.updateMany({
-    where: { id, branchId: { in: [...scope.allowed] } },
+    where: { id, branchId: scope.active },
     data: { monthlyAmount, nextAmount: null, nextAmountEffectiveFrom: null },
   })
 }
@@ -265,7 +265,7 @@ export async function setDueDay(
   dueDay: number,
 ): Promise<void> {
   await prisma.enrollment.updateMany({
-    where: { id, branchId: { in: [...scope.allowed] } },
+    where: { id, branchId: scope.active },
     data: { dueDay },
   })
 }
@@ -277,7 +277,7 @@ export async function endEnrollment(
   endedAt: Date,
 ): Promise<void> {
   await prisma.enrollment.updateMany({
-    where: { id, branchId: { in: [...scope.allowed] } },
+    where: { id, branchId: scope.active },
     data: { active: false, endedAt },
   })
 }

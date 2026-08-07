@@ -85,7 +85,7 @@ export async function updateExpense(
   data: ExpenseInput,
 ): Promise<void> {
   await prisma.expense.updateMany({
-    where: { id, branchId: { in: [...scope.allowed] } },
+    where: { id, branchId: scope.active },
     data: {
       categoryId: data.categoryId,
       description: data.description,
@@ -100,7 +100,7 @@ export async function deleteExpense(scope: BranchScope, id: string): Promise<voi
   // `deleteMany` com filtro de filial: um id de outra filial não apaga nada,
   // em vez de apagar o registro alheio.
   await prisma.expense.deleteMany({
-    where: { id, branchId: { in: [...scope.allowed] } },
+    where: { id, branchId: scope.active },
   })
 }
 
@@ -110,7 +110,7 @@ export function findExpenseById(
 ): Promise<ExpenseDetail | null> {
   return prisma.expense
     .findFirst({
-      where: { id, branchId: { in: [...scope.allowed] } },
+      where: { id, branchId: scope.active },
       select: DETAIL_SELECT,
     })
     .then((row) => (row === null ? null : toDetail(row)))
@@ -123,7 +123,7 @@ export async function findExpensesInPeriod(
 ): Promise<ExpenseDetail[]> {
   const rows = await prisma.expense.findMany({
     where: {
-      branchId: { in: [...scope.allowed] },
+      branchId: scope.active,
       spentAt: { gte: from, lte: to },
     },
     orderBy: [{ spentAt: 'desc' }, { createdAt: 'desc' }],
@@ -139,6 +139,6 @@ export function countExpensesOfCategory(
   categoryId: string,
 ): Promise<number> {
   return prisma.expense.count({
-    where: { categoryId, branchId: { in: [...scope.allowed] } },
+    where: { categoryId, branchId: scope.active },
   })
 }

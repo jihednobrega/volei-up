@@ -87,7 +87,7 @@ export function AmountField({
         {label}
       </label>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-tight">
         <span aria-hidden="true" className="text-base text-on-surface-muted">
           R$
         </span>
@@ -112,7 +112,7 @@ export function AmountField({
           aria-describedby={`${id}-preview`}
           aria-invalid={isUnrecognized}
           className={[
-            'min-h-touch w-full rounded-lg border bg-surface px-3 text-base text-on-surface',
+            'min-h-touch w-full rounded-full border bg-surface px-5 text-base text-on-surface',
             'placeholder:text-placeholder',
             isUnrecognized ? 'border-danger' : 'border-border-strong',
           ].join(' ')}

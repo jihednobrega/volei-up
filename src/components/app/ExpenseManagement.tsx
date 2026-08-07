@@ -109,7 +109,7 @@ export function ExpenseManagement({
 
       {/* ---- Resultado do período ---- */}
       <section
-        className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4 shadow-raised"
+        className="flex flex-col gap-tight rounded-card border border-border bg-surface p-4 shadow-raised"
         data-testid="expense-management-summary"
       >
         <h2 className="text-sm font-medium text-on-surface-muted">{monthLabel}</h2>
@@ -127,7 +127,7 @@ export function ExpenseManagement({
           dígitos de largura fixa eles não alinham — a vírgula de um cai sob
           o algarismo do outro.
         */}
-        <dl className="flex flex-col gap-1">
+        <dl className="flex flex-col gap-hair">
           <div className="flex justify-between">
             <dt className="text-on-surface">Receita do mês</dt>
             <dd className="font-medium">
@@ -152,7 +152,7 @@ export function ExpenseManagement({
             <dd className="font-bold">
               <Money
                 cents={summary.result}
-                size="figure"
+                size="figure-xl"
                 tone={isNegative ? 'negative' : 'positive'}
                 data-testid="expense-summary-result"
               />
@@ -176,7 +176,7 @@ export function ExpenseManagement({
           data-testid="expense-management-empty"
         />
       ) : (
-        <ul className="flex flex-col gap-2" data-testid="expense-management-list">
+        <ul className="flex flex-col gap-tight" data-testid="expense-management-list">
           {expenses.map((expense) => (
             <Card
               as="li"
@@ -184,8 +184,8 @@ export function ExpenseManagement({
               key={expense.id}
               data-testid={`expense-management-row-${expense.id}`}
             >
-              <div className="flex items-start justify-between gap-3 md:min-w-0 md:flex-1 md:items-baseline">
-                <div className="flex flex-col gap-0.5 md:min-w-0 md:flex-1 md:flex-row md:items-baseline md:gap-3">
+              <div className="flex items-start justify-between gap-snug md:min-w-0 md:flex-1 md:items-baseline">
+                <div className="flex flex-col gap-0.5 md:min-w-0 md:flex-1 md:flex-row md:items-baseline md:gap-snug">
                   <span className="font-medium text-on-surface">{expense.description}</span>
                   <span className="text-sm text-on-surface-muted">
                     {expense.categoryName} · {DATE_FORMATTER.format(expense.spentAt)}
@@ -194,7 +194,7 @@ export function ExpenseManagement({
                 <Money cents={expense.amount} size="figure" data-testid={`expense-management-amount-${expense.id}`} />
               </div>
 
-              <div className="flex flex-wrap gap-2 md:shrink-0 md:flex-nowrap">
+              <div className="flex flex-wrap gap-tight md:shrink-0 md:flex-nowrap">
                 <Button
                   type="button"
                   variant="ghost"
@@ -235,7 +235,7 @@ export function ExpenseManagement({
       >
         <ActionForm
           action={(formData) => run(() => createExpenseAction(formData), 'Despesa lançada.')}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-base"
           noValidate
         >
           <ExpenseFields categories={categories} isPending={isPending} testId="expense-create" />
@@ -266,7 +266,7 @@ export function ExpenseManagement({
         {dialog.kind === 'edit' && (
           <ActionForm
             action={(formData) => run(() => updateExpenseAction(dialog.expense.id, formData), 'Despesa atualizada.')}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-base"
             noValidate
           >
             <ExpenseFields
@@ -306,7 +306,7 @@ export function ExpenseManagement({
               formData.set('expenseId', dialog.expense.id)
               return run(() => deleteExpenseAction(formData), 'Despesa excluída.')
             }}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-base"
           >
             <p className="text-on-surface">
               <strong>{dialog.expense.description}</strong> —{' '}
@@ -320,7 +320,7 @@ export function ExpenseManagement({
               <Alert data-testid="expense-management-error-4">{error}</Alert>
             )}
 
-            <div className="flex gap-2">
+            <div className="flex gap-tight">
               <Button
                 type="button"
                 variant="ghost"
@@ -353,7 +353,7 @@ export function ExpenseManagement({
       >
         <ActionForm
           action={(formData) => run(() => createCategoryAction(formData), 'Categoria criada.')}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-base"
           noValidate
         >
           <Field

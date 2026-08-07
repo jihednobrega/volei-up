@@ -27,7 +27,7 @@ export function EmptyState({
   return (
     <div
       data-testid={testId}
-      className="flex flex-col items-center gap-3 rounded-xl border border-border bg-surface-muted px-4 py-8 text-center"
+      className="flex flex-col items-center gap-snug rounded-card border border-border bg-surface-muted px-4 py-8 text-center"
     >
       <p className="font-medium text-on-surface">{title}</p>
 

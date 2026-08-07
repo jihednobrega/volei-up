@@ -89,9 +89,10 @@ model Branch {
   enrollments Enrollment[]
 
   // U3 — receitas e despesas também pertencem a exatamente uma filial.
-  payments          Payment[]
-  expenses          Expense[]
-  expenseCategories ExpenseCategory[]
+  // ExpenseCategory é a exceção deliberada: não pertence a filial (ver
+  // comentário no model).
+  payments Payment[]
+  expenses Expense[]
 
   // U4 — texto da cobrança, um por filial.
   billingMessageTemplate BillingMessageTemplate?
@@ -584,14 +585,17 @@ model Expense {
 // EXPENSECATEGORY — classificação da despesa
 // -----------------------------------------------------------------------------
 
-/// Quatro categorias iniciais por filial (RN-129, Q8=B). Lista curta de
-/// propósito: uma lista longa vira rolagem no celular, e categorias chutadas
-/// seriam suposição, não informação do cliente.
+/// Quatro categorias iniciais, comuns a todas as filiais (RN-129, Q8=B).
+/// Lista curta de propósito: uma lista longa vira rolagem no celular, e
+/// categorias chutadas seriam suposição, não informação do cliente.
+///
+/// ⚠️ **Não é escopada por filial.** Despesa é lançada por filial, mas a
+/// classificação da despesa ("Aluguel de quadra", "Material") é a mesma
+/// categoria de negócio em qualquer unidade — o dono não deve recriar
+/// "Material" toda vez que abre uma filial nova, e o relatório consolidado
+/// precisa da mesma categoria para somar entre filiais.
 model ExpenseCategory {
   id String @id @default(cuid())
-
-  branchId String
-  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
 
   name String
   /// Verdadeiro nas quatro iniciais. Não impede inativação; serve para
@@ -607,9 +611,9 @@ model ExpenseCategory {
 
   expenses Expense[]
 
-  /// RN-130: nome único dentro da filial.
-  @@unique([branchId, name])
-  @@index([branchId, active])
+  /// RN-130: nome único.
+  @@unique([name])
+  @@index([active])
   @@map("expense_categories")
 }
 

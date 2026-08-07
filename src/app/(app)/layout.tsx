@@ -3,6 +3,8 @@ import { findBranchesOfUser } from '@/lib/db/branches'
 import { requiresBranchSelection } from '@/lib/domain/branch'
 import { readActiveBranchCookie } from '@/lib/actions/branches'
 import { AppHeader } from '@/components/app/AppHeader'
+import { BottomNav } from '@/components/app/BottomNav'
+import { Sidebar } from '@/components/app/Sidebar'
 
 /**
  * Layout da área autenticada.
@@ -18,8 +20,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const branches = await findBranchesOfUser(user.id)
 
+  // O professor tem uma única rota alcançável ('/') — uma barra de atalhos
+  // com um destino só não é atalho, é decoração. Some por papel, não por
+  // espaço: se um dia o professor ganhar uma segunda rota, esta condição
+  // volta a mostrar a barra para ele (junto com o botão de menu em
+  // `AppHeader.tsx`, escondido pelo mesmo motivo).
+  const showBottomNav = user.role !== 'TEACHER'
+
   return (
-    <div className="flex min-h-dvh flex-col">
+    // ⚠️ `h-dvh overflow-hidden`, não `min-h-dvh`: quem rola é só `<main>`
+    // logo abaixo, não a página inteira. Sidebar e cabeçalho ficam fixos —
+    // sem isso os dois rolariam para fora de vista junto com o conteúdo.
+    <div className="flex h-dvh flex-col overflow-hidden lg:flex-row">
       {/*
         SC 2.4.1 (nível A). Antes não existia: quem navega por teclado
         percorria o cabeçalho inteiro — até seis links, seletor de filial e
@@ -35,25 +47,41 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         Pular para o conteúdo
       </a>
 
-      <AppHeader
-        userName={user.name}
-        role={user.role}
-        branches={branches}
-        activeBranchId={scope.active}
-        // RN-47: com uma única filial, o seletor não é renderizado.
-        showBranchSelector={requiresBranchSelection(scope.allowed)}
-      />
+      {/*
+        Coluna lateral marinha do desktop — arquétipo "Mesa" (C.4). Some
+        abaixo de `lg`, onde o mesmo papel é do cabeçalho fixo em
+        `AppHeader.tsx`. `h-full` para preencher a altura toda da viewport,
+        já que o container pai não rola mais.
+      */}
+      <Sidebar role={user.role} />
 
-      {/* pb generoso no celular: o polegar alcança a metade inferior da tela,
-          e as ações principais ficam ali (NFR-46). No desktop isso é apenas
-          rolagem morta, então cai a partir de md. */}
-      <main
-        id="conteudo"
-        tabIndex={-1}
-        className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 pb-24 lg:max-w-[78rem] md:pb-8"
-      >
-        {children}
-      </main>
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <AppHeader
+          userName={user.name}
+          role={user.role}
+          branches={branches}
+          activeBranchId={scope.active}
+          // RN-47: com uma única filial, o seletor não é renderizado.
+          showBranchSelector={requiresBranchSelection(scope.allowed)}
+        />
+
+        {/* pb generoso no celular: o polegar alcança a metade inferior da tela,
+            e as ações principais ficam ali (NFR-46). No desktop isso é apenas
+            rolagem morta, então cai a partir de md. Só esta área rola.
+            Sem barra de rodapé (professor), não há o que reservar embaixo. */}
+        <main
+          id="conteudo"
+          tabIndex={-1}
+          className={[
+            'mx-auto w-full max-w-3xl flex-1 overflow-y-auto px-4 py-6 lg:max-w-[78rem]',
+            showBottomNav ? 'pb-24 md:pb-8' : '',
+          ].join(' ')}
+        >
+          {children}
+        </main>
+
+        {showBottomNav && <BottomNav role={user.role} />}
+      </div>
     </div>
   )
 }

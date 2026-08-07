@@ -4,17 +4,22 @@ import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 
 import { Button } from '@/components/ui/Button'
+import { SearchField } from '@/components/ui/SearchField'
+import { Alert } from '@/components/ui/Alert'
+import { SelectField } from '@/components/ui/SelectField'
 import { ActionForm } from '@/components/ui/ActionForm'
 import { Field } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { AmountField } from '@/components/ui/AmountField'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { PageHeader } from '@/components/ui/PageHeader'
 import {
   firstOpenMonthAction,
   recordPaymentAction,
   type PaymentOutcome,
 } from '@/lib/actions/payments'
 import { formatBRL } from '@/lib/domain/money'
+import { writeFlash } from '@/lib/flash'
 
 /**
  * =============================================================================
@@ -148,6 +153,33 @@ export function PaymentLauncher({ students, lastMethod }: PaymentLauncherProps) 
         return
       }
 
+      /*
+        ⚠️ A confirmação nomeia o aluno e o valor, e não é enfeite.
+
+        Este é o único fluxo do sistema que **troca de rota** ao concluir: o
+        dono é levado para a tela inicial. Sem isto, a operação gravava e nada
+        na tela dizia — ele ficava sem saber se precisava lançar de novo, que é
+        exatamente a insegurança da planilha que o sistema veio substituir.
+
+        O valor vem do formulário, não do estado local, porque é o que foi
+        efetivamente enviado — se a ação normalizou algo, é isso que o dono
+        precisa ver confirmado.
+      */
+      const amountRaw = formData.get('amount')
+      const amountLabel = typeof amountRaw === 'string' ? amountRaw.trim() : ''
+
+      /* `student` é sempre não-nulo aqui — o formulário só existe no passo 2 —
+         mas o tipo não sabe disso, e o fallback é preferível a uma asserção. */
+      const who = student?.name ?? 'O aluno'
+
+      writeFlash({
+        tone: 'success',
+        text:
+          amountLabel === ''
+            ? `Pagamento de ${who} registrado.`
+            : `Pagamento de ${who} registrado — R$ ${amountLabel}.`,
+      })
+
       router.push('/')
       router.refresh()
     })
@@ -168,25 +200,20 @@ export function PaymentLauncher({ students, lastMethod }: PaymentLauncherProps) 
   // ---- Passo 1: escolha do aluno ----
   if (student === null) {
     return (
-      <div className="flex flex-col gap-4" data-testid="payment-launcher">
-        <h1 className="text-xl font-semibold text-on-surface">Lançar pagamento</h1>
+      <div
+        className="mx-auto flex w-full max-w-[40rem] flex-col gap-base"
+        data-testid="payment-launcher"
+      >
+        <PageHeader title="Lançar pagamento" />
 
-        <div className="flex flex-col gap-2">
-          <label htmlFor="payment-search" className="text-sm font-medium text-on-surface">
-            Aluno
-          </label>
-          <input
-            id="payment-search"
-            type="search"
-            value={term}
-            onChange={(event) => setTerm(event.target.value)}
-            placeholder="Comece a digitar o nome"
-            autoComplete="off"
-            autoFocus
-            className="min-h-touch w-full rounded-lg border border-border-strong bg-surface px-3 text-base text-on-surface placeholder:text-brand-300"
-            data-testid="payment-launcher-search"
-          />
-        </div>
+        <SearchField
+          label="Aluno"
+          value={term}
+          onChange={(event) => setTerm(event.target.value)}
+          placeholder="Comece a digitar o nome"
+          autoFocus
+          data-testid="payment-launcher-search"
+        />
 
         {matches.length === 0 ? (
           <EmptyState
@@ -195,16 +222,16 @@ export function PaymentLauncher({ students, lastMethod }: PaymentLauncherProps) 
             data-testid="payment-launcher-empty"
           />
         ) : (
-          <ul className="flex flex-col gap-2" data-testid="payment-launcher-results">
+          <ul className="flex flex-col gap-tight" data-testid="payment-launcher-results">
             {matches.map((item) => (
               <li key={item.id}>
                 <button
                   type="button"
                   onClick={() => choose(item)}
-                  className="flex min-h-touch w-full items-center justify-between rounded-xl border border-border px-4 py-3 text-left hover:bg-brand-50"
+                  className="flex min-h-touch w-full items-center justify-between rounded-card border border-border bg-surface px-4 py-3 shadow-raised text-left hover:bg-surface-muted"
                   data-testid={`payment-launcher-student-${item.id}`}
                 >
-                  <span className="text-lg font-medium text-on-surface">{item.name}</span>
+                  <span className="text-body font-medium text-on-surface">{item.name}</span>
                   <span className="text-sm text-on-surface-muted">
                     {item.enrollments.length === 1
                       ? item.enrollments[0]?.className
@@ -223,23 +250,42 @@ export function PaymentLauncher({ students, lastMethod }: PaymentLauncherProps) 
 
   // ---- Passo 2: dados do pagamento ----
   return (
-    <div className="flex flex-col gap-4" data-testid="payment-launcher-form">
-      <button
+    <div
+      className="mx-auto flex w-full max-w-[40rem] flex-col gap-base"
+      data-testid="payment-launcher-form"
+    >
+      {/*
+        ⚠️ Controle de verdade, não link disfarçado.
+
+        Este é o **único** caminho de volta do passo 2 para o passo 1, no fluxo
+        mais crítico do sistema. Era um `<button>` de 14px com sublinhado —
+        parecia link, era botão, e tinha alvo bem abaixo dos 44px do NFR-47.
+
+        O cenário torna isso pior do que parece: o dono está em pé, na quadra,
+        com o pai do aluno esperando. Se escolheu o aluno errado, precisa
+        acertar de primeira; errar o alvo aqui significa tocar de novo com o
+        pai olhando.
+
+        `ghost` e não `accent`: corrigir a escolha não é a ação principal da
+        tela — a ação principal é confirmar o pagamento.
+      */}
+      <Button
         type="button"
+        variant="ghost"
         onClick={() => {
           setStudent(null)
           setEnrollmentId('')
           setReferenceMonth('')
         }}
-        className="self-start text-sm text-on-surface-muted underline"
+        className="self-start"
         data-testid="payment-launcher-back"
       >
-        Trocar aluno
-      </button>
+        ← Trocar aluno
+      </Button>
 
-      <h1 className="text-xl font-semibold text-on-surface">{student.name}</h1>
+      <PageHeader title={student.name} />
 
-      <ActionForm action={submit} className="flex flex-col gap-4" noValidate>
+      <ActionForm action={submit} className="flex flex-col gap-base" noValidate>
         <input type="hidden" name="type" value="MONTHLY_FEE" />
         {/* Falsas por padrão: um formulário nunca pula os avisos. */}
         <input type="hidden" name="confirmSettled" value="false" />
@@ -249,31 +295,25 @@ export function PaymentLauncher({ students, lastMethod }: PaymentLauncherProps) 
           // Uma matrícula: nenhum seletor. Ver o cabeçalho do arquivo.
           <input type="hidden" name="enrollmentId" value={enrollmentId} />
         ) : (
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="payment-enrollment" className="text-sm font-medium text-on-surface">
-              Turma
-            </label>
-            <select
-              id="payment-enrollment"
-              name="enrollmentId"
-              value={enrollmentId}
-              onChange={(event) => {
-                setEnrollmentId(event.target.value)
-                if (event.target.value !== '') suggestMonth(event.target.value)
-              }}
-              required
-              disabled={isPending}
-              className="min-h-touch w-full rounded-lg border border-border-strong bg-surface px-3 text-base text-on-surface"
-              data-testid="payment-launcher-enrollment-select"
-            >
-              <option value="">Escolha a turma</option>
-              {student.enrollments.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.className} · {item.schedule}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            label="Turma"
+            name="enrollmentId"
+            value={enrollmentId}
+            onChange={(event) => {
+              setEnrollmentId(event.target.value)
+              if (event.target.value !== '') suggestMonth(event.target.value)
+            }}
+            required
+            disabled={isPending}
+            data-testid="payment-launcher-enrollment-select"
+          >
+            <option value="">Escolha a turma</option>
+            {student.enrollments.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.className} · {item.schedule}
+              </option>
+            ))}
+          </SelectField>
         )}
 
         {chosen !== undefined && (
@@ -282,27 +322,19 @@ export function PaymentLauncher({ students, lastMethod }: PaymentLauncherProps) 
           </p>
         )}
 
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="payment-month" className="text-sm font-medium text-on-surface">
-            Mês de referência
-          </label>
-          <input
-            id="payment-month"
-            name="referenceMonth"
-            /* Seletor de mês, não de data: o dia não significa nada aqui, e
-               um seletor de dia obrigaria a escolher um irrelevante. */
-            type="month"
-            value={referenceMonth}
-            onChange={(event) => setReferenceMonth(event.target.value)}
-            required
-            disabled={isPending}
-            className="min-h-touch w-full rounded-lg border border-border-strong bg-surface px-3 text-base text-on-surface"
-            data-testid="payment-launcher-month"
-          />
-          <p className="text-sm text-on-surface-muted">
-            Sugerido: o mês mais antigo ainda em aberto.
-          </p>
-        </div>
+        <Field
+          label="Mês de referência"
+          name="referenceMonth"
+          /* Seletor de mês, não de data: o dia não significa nada aqui, e
+             um seletor de dia obrigaria a escolher um irrelevante. */
+          type="month"
+          value={referenceMonth}
+          onChange={(event) => setReferenceMonth(event.target.value)}
+          required
+          disabled={isPending}
+          hint="Sugerido: o mês mais antigo ainda em aberto."
+          data-testid="payment-launcher-month"
+        />
 
         <AmountField
           name="amount"
@@ -323,36 +355,22 @@ export function PaymentLauncher({ students, lastMethod }: PaymentLauncherProps) 
           data-testid="payment-launcher-paidat"
         />
 
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="payment-method" className="text-sm font-medium text-on-surface">
-            Forma de pagamento
-          </label>
-          <select
-            id="payment-method"
-            name="method"
-            defaultValue={lastMethod ?? 'PIX'}
-            required
-            disabled={isPending}
-            className="min-h-touch w-full rounded-lg border border-border-strong bg-surface px-3 text-base text-on-surface"
-            data-testid="payment-launcher-method"
-          >
-            {Object.entries(METHOD_LABEL).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <SelectField
+          label="Forma de pagamento"
+          name="method"
+          defaultValue={lastMethod ?? 'PIX'}
+          required
+          disabled={isPending}
+          data-testid="payment-launcher-method"
+        >
+          {Object.entries(METHOD_LABEL).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </SelectField>
 
-        {error !== undefined && (
-          <p
-            role="alert"
-            className="text-sm font-medium text-danger"
-            data-testid="payment-launcher-error"
-          >
-            {error}
-          </p>
-        )}
+        {error !== undefined && <Alert data-testid="payment-launcher-error">{error}</Alert>}
 
         <Button
           type="submit"
@@ -376,11 +394,11 @@ export function PaymentLauncher({ students, lastMethod }: PaymentLauncherProps) 
         data-testid="payment-launcher-warning-modal"
       >
         {warning !== null && (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-base">
             <p className="text-on-surface">{warning.message}</p>
             <p className="text-sm text-on-surface-muted">{warning.detail}</p>
 
-            <div className="flex gap-2">
+            <div className="flex gap-tight">
               <Button
                 type="button"
                 variant="ghost"

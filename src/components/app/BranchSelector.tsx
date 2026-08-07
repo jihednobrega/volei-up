@@ -29,9 +29,20 @@ interface BranchOption {
 interface BranchSelectorProps {
   readonly branches: readonly BranchOption[]
   readonly activeBranchId: string
+  /**
+   * O cabeçalho mobile e a faixa superior de desktop renderizam este
+   * componente em paralelo (um por breakpoint, escondido via CSS) — não
+   * condicionalmente por JS. Cada instância precisa de um testid próprio
+   * para que Playwright em modo estrito não encontre duas ao mesmo tempo.
+   */
+  readonly 'data-testid'?: string
 }
 
-export function BranchSelector({ branches, activeBranchId }: BranchSelectorProps) {
+export function BranchSelector({
+  branches,
+  activeBranchId,
+  'data-testid': testId = 'branch-selector-select',
+}: BranchSelectorProps) {
   const [isPending, startTransition] = useTransition()
 
   // Segunda barreira, além da decisão do servidor. Redundante de propósito:
@@ -48,14 +59,14 @@ export function BranchSelector({ branches, activeBranchId }: BranchSelectorProps
   }
 
   return (
-    <label className="flex items-center gap-2 text-sm">
+    <label className="flex items-center gap-tight text-sm">
       <span className="sr-only">Unidade ativa</span>
       <select
         value={activeBranchId}
         onChange={(event) => handleChange(event.target.value)}
         disabled={isPending}
-        className="min-h-touch rounded-lg border border-border-strong bg-surface px-3 text-on-surface"
-        data-testid="branch-selector-select"
+        className="min-h-touch rounded-full border border-border-strong bg-surface px-5 text-on-surface"
+        data-testid={testId}
       >
         {branches.map((branch) => (
           <option key={branch.id} value={branch.id}>

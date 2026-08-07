@@ -1,7 +1,13 @@
 import type { Role } from '@prisma/client'
+import Image from 'next/image'
 import { BranchSelector } from './BranchSelector'
-import { RoleNavigation } from './RoleNavigation'
-import { SignOutButton } from './SignOutButton'
+import { MobileNavMenu } from './MobileNavMenu'
+import { UserMenu } from './UserMenu'
+
+const ROLE_LABEL: Record<Role, string> = {
+  OWNER: 'Administrador',
+  TEACHER: 'Professor',
+}
 
 /**
  * Cabeçalho da área autenticada.
@@ -27,40 +33,87 @@ export function AppHeader({
   showBranchSelector,
 }: AppHeaderProps) {
   return (
-    <header
-      className="header-scroll-shadow sticky top-0 z-10 border-b border-border bg-surface shadow-sticky"
-      data-testid="app-header"
-    >
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 py-3 lg:max-w-[78rem]">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-section font-bold tracking-tight text-primary">Vôlei UP</p>
+    <>
+      {/*
+        Mobile: cabeçalho fixo marinho — padrão trazido do mockup de
+        referência (Claude Design). Só existe abaixo de `lg`; no desktop a
+        marca e a navegação moram na coluna lateral (`Sidebar.tsx`) e esta
+        faixa branca vira só filial/usuário.
 
-          <p className="truncate text-label text-on-surface-muted" data-testid="app-header-user-name">
-            {userName}
-          </p>
-        </div>
+        ⚠️ Não é mais `sticky`: o layout agora só rola dentro de `<main>`
+        (o cabeçalho e a sidebar ficam fora da área que rola), então não há
+        mais scroll de página inteira contra o qual grudar.
+      */}
+      <header className="shrink-0 bg-primary shadow-sticky lg:hidden" data-testid="app-header">
+        <div className="flex flex-col gap-tight px-4 py-3">
+          <div className="flex h-14 items-center justify-between gap-snug">
+            <div className="flex h-full items-center gap-tight">
+              {/*
+                O professor tem uma única rota alcançável ('/') — um botão de
+                menu para abrir uma navegação de um item só não serve a
+                ninguém. Some por papel, não por espaço: se um dia o
+                professor ganhar uma segunda rota, esta condição volta a
+                mostrar o menu para ele.
+              */}
+              {role !== 'TEACHER' && <MobileNavMenu role={role} />}
+              {/* Ocupa 100% da altura da linha, não um tamanho fixo em px. */}
+              <div className="relative h-full aspect-square shrink-0">
+                <Image
+                  src="/volei-up-logo.png"
+                  alt="Vôlei UP"
+                  fill
+                  sizes="56px"
+                  className="object-contain"
+                  priority
+                />
+              </div>
+            </div>
 
-        {/*
-          ⚠️ A ORDEM AQUI É ORDEM DE TABULAÇÃO, não arranjo visual.
-
-          Antes, o seletor de filial e o botão "Sair" vinham no DOM ANTES da
-          navegação. Em toda página, a primeira parada de Tab de quem usa
-          teclado era o botão mais destrutivo do sistema — para só então
-          alcançar os links que a pessoa queria.
-
-          Navegação primeiro. Sair por último, onde deve estar.
-        */}
-        <div className="flex items-center justify-between gap-3">
-          <RoleNavigation role={role} />
-
-          <div className="flex items-center gap-2">
-            {showBranchSelector && (
-              <BranchSelector branches={branches} activeBranchId={activeBranchId} />
-            )}
-            <SignOutButton />
+            <UserMenu
+              userName={userName}
+              roleLabel={ROLE_LABEL[role]}
+              variant="inverse"
+              data-testid="mobile-user-menu"
+            />
           </div>
+
+          {/*
+            ⚠️ A ORDEM AQUI É ORDEM DE TABULAÇÃO, não arranjo visual.
+
+            O seletor de filial vem no DOM depois da navegação — a primeira
+            parada de Tab de quem usa teclado é a navegação, não um controle
+            secundário.
+          */}
+          {showBranchSelector && (
+            <div className="flex items-center gap-snug">
+              <BranchSelector branches={branches} activeBranchId={activeBranchId} />
+            </div>
+          )}
         </div>
+      </header>
+
+      {/* Desktop: faixa branca acima do conteúdo — filial e usuário. */}
+      <div
+        className="hidden shrink-0 items-center justify-between gap-snug border-b border-border bg-surface px-8 py-3 lg:flex"
+        data-testid="app-topbar"
+      >
+        {showBranchSelector ? (
+          <BranchSelector
+            branches={branches}
+            activeBranchId={activeBranchId}
+            data-testid="desktop-branch-selector-select"
+          />
+        ) : (
+          <span />
+        )}
+
+        <UserMenu
+          userName={userName}
+          roleLabel={ROLE_LABEL[role]}
+          variant="default"
+          data-testid="desktop-user-menu"
+        />
       </div>
-    </header>
+    </>
   )
 }

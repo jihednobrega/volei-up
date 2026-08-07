@@ -45,7 +45,7 @@ export function SearchField({
         autoComplete={autoComplete}
         aria-describedby={hint !== undefined ? hintId : undefined}
         className={[
-          'min-h-touch w-full rounded-control border border-border-strong bg-surface px-3',
+          'min-h-touch w-full rounded-full border border-border-strong bg-surface px-5',
           'text-base text-on-surface placeholder:text-placeholder',
           className,
         ].join(' ')}

@@ -103,7 +103,7 @@ export function StudentProfile({ student, enrollments, payments }: StudentProfil
       {enrollments.map((enrollment) => (
         <section
           key={enrollment.id}
-          className="flex flex-col gap-2"
+          className="flex flex-col gap-tight"
           data-testid={`student-profile-enrollment-${enrollment.id}`}
         >
           <h2 className="text-section font-bold text-on-surface">
@@ -114,7 +114,7 @@ export function StudentProfile({ student, enrollments, payments }: StudentProfil
           </h2>
           <p className="text-sm text-on-surface-muted">{enrollment.schedule}</p>
 
-          <ul className="flex flex-col gap-1">
+          <ul className="flex flex-col gap-hair">
             {enrollment.months.map((month) => (
               <li
                 key={month.month.toISOString()}
@@ -130,7 +130,7 @@ export function StudentProfile({ student, enrollments, payments }: StudentProfil
       ))}
 
       {/* ---- Taxa de matrícula, separada ---- */}
-      <section className="flex flex-col gap-2">
+      <section className="flex flex-col gap-tight">
         <h2 className="text-section font-bold text-on-surface">Taxa de matrícula</h2>
 
         {fees.length === 0 ? (
@@ -140,7 +140,7 @@ export function StudentProfile({ student, enrollments, payments }: StudentProfil
             data-testid="student-profile-fee-empty"
           />
         ) : (
-          <ul className="flex flex-col gap-1" data-testid="student-profile-fees">
+          <ul className="flex flex-col gap-hair" data-testid="student-profile-fees">
             {fees.map((fee) => (
               <PaymentRow
                 key={fee.id}
@@ -154,7 +154,7 @@ export function StudentProfile({ student, enrollments, payments }: StudentProfil
       </section>
 
       {/* ---- Pagamentos ---- */}
-      <section className="flex flex-col gap-2">
+      <section className="flex flex-col gap-tight">
         <h2 className="text-section font-bold text-on-surface">Pagamentos</h2>
 
         {error !== undefined && reversing === null && (
@@ -168,7 +168,7 @@ export function StudentProfile({ student, enrollments, payments }: StudentProfil
             data-testid="student-profile-payments-empty"
           />
         ) : (
-          <ul className="flex flex-col gap-1" data-testid="student-profile-payments">
+          <ul className="flex flex-col gap-hair" data-testid="student-profile-payments">
             {monthly.map((payment) => (
               <PaymentRow
                 key={payment.id}
@@ -194,7 +194,7 @@ export function StudentProfile({ student, enrollments, payments }: StudentProfil
               formData.set('paymentId', reversing.id)
               return submitReversal(formData)
             }}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-base"
             noValidate
           >
             <p className="text-on-surface">
@@ -227,7 +227,7 @@ export function StudentProfile({ student, enrollments, payments }: StudentProfil
               <Alert data-testid="student-profile-error-2">{error}</Alert>
             )}
 
-            <div className="flex gap-2">
+            <div className="flex gap-tight">
               <Button
                 type="button"
                 variant="ghost"
@@ -314,12 +314,12 @@ function PaymentRow({
   return (
     <li
       className={[
-        'flex flex-col gap-2 rounded-card border border-border bg-surface px-4 py-3',
+        'flex flex-col gap-tight rounded-card border border-border bg-surface px-4 py-3',
         isReversed ? 'opacity-70' : '',
       ].join(' ')}
       data-testid={`student-profile-payment-${payment.id}`}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-snug">
         <div className="flex flex-col gap-0.5">
           <Money
             cents={payment.amount}

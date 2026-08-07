@@ -62,11 +62,18 @@ const OWNER_ONLY_PREFIXES = [
  * ⚠️ `/classes` exige cuidado, e é o único caso irregular:
  *
  *   /classes                      dono      — lista de turmas
- *   /classes/<id>                 dono      — detalhe, com valores
+ *   /classes/<id>                 AMBOS     — detalhe: dono vê valores,
+ *                                              professor vê os dias de treino
  *   /classes/<id>/<dia>           AMBOS     — a lista de chamada
  *
- * O professor precisa da terceira e não pode ver as duas primeiras. Por isso a
- * verificação conta segmentos em vez de comparar prefixo.
+ * O professor precisa da segunda e da terceira, mas não da primeira — a lista
+ * inteira de turmas da filial, com contagem de matrícula, não é dele. Por
+ * isso a verificação conta segmentos em vez de comparar prefixo: só a rota
+ * de exatamente dois segmentos (`/classes`) fica de fora.
+ *
+ * A página em `/classes/<id>` decide sozinha o que renderizar por papel — é
+ * ela quem nunca busca o dado financeiro para o professor (INV-06), não este
+ * middleware, que é a camada mais fraca das três (RN-22).
  */
 function isOwnerOnly(pathname: string): boolean {
   if (OWNER_ONLY_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
@@ -74,9 +81,9 @@ function isOwnerOnly(pathname: string): boolean {
   }
 
   if (pathname.startsWith('/classes')) {
-    // ['', 'classes', '<id>', '<dia>'] — a chamada tem quatro partes.
-    const isAttendanceList = pathname.split('/').length === 4
-    return !isAttendanceList
+    // ['', 'classes'] — só a lista inteira é exclusiva do dono.
+    const isClassList = pathname.split('/').length === 2
+    return isClassList
   }
 
   return false

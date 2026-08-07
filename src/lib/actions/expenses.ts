@@ -73,9 +73,7 @@ export async function createExpenseAction(
       return failure(parsed.error.issues[0]?.message ?? 'Verifique os dados informados.')
     }
 
-    // A categoria precisa ser da mesma filial: a consulta já filtra pelo
-    // escopo, então null significa "de outra filial ou inexistente".
-    const category = await findCategoryById(scope, parsed.data.categoryId)
+    const category = await findCategoryById(parsed.data.categoryId)
     if (category === null) return failure('Categoria não encontrada.')
 
     const created = await createExpense(scope, parsed.data)
@@ -113,7 +111,7 @@ export async function updateExpenseAction(
     const existing = await findExpenseById(scope, expenseId)
     if (existing === null) return failure('Despesa não encontrada.')
 
-    const category = await findCategoryById(scope, parsed.data.categoryId)
+    const category = await findCategoryById(parsed.data.categoryId)
     if (category === null) return failure('Categoria não encontrada.')
 
     await updateExpense(scope, expenseId, parsed.data)
@@ -180,12 +178,12 @@ export async function createCategoryAction(
 
     // RN-130: sem diferenciar maiúsculas. "Material" e "material" seriam duas
     // categorias na tela e uma divisão inútil no relatório.
-    const duplicate = await findCategoryByName(scope, parsed.data.name)
+    const duplicate = await findCategoryByName(parsed.data.name)
     if (duplicate !== null) {
       return failure(`Já existe uma categoria chamada "${duplicate.name}".`)
     }
 
-    const created = await createCategory(scope, parsed.data.name)
+    const created = await createCategory(parsed.data.name)
 
     await recordChangeEvent({
       action: 'CREATE',
@@ -221,10 +219,10 @@ export async function toggleCategoryAction(
 
     if (!parsed.success) return failure('Não foi possível identificar a categoria.')
 
-    const category = await findCategoryById(scope, parsed.data.categoryId)
+    const category = await findCategoryById(parsed.data.categoryId)
     if (category === null) return failure('Categoria não encontrada.')
 
-    await setCategoryActive(scope, parsed.data.categoryId, parsed.data.active)
+    await setCategoryActive(parsed.data.categoryId, parsed.data.active)
 
     await recordChangeEvent({
       action: parsed.data.active ? 'UPDATE' : 'DEACTIVATE',
@@ -255,8 +253,8 @@ export async function listCategoriesAction(
 ): Promise<ActionResult<CategoryDetail[]>> {
   return handleAction(async () => {
     const branch = await readActiveBranchCookie()
-    const { scope } = await requireOwner(branch)
-    return success(await findCategories(scope, { includeInactive }))
+    await requireOwner(branch)
+    return success(await findCategories({ includeInactive }))
   })
 }
 

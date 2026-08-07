@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react'
 import { LinkButton } from '@/components/ui/LinkButton'
 import { DueTodayList } from './DueTodayList'
 import type { DueToday } from '@/lib/actions/reports'
@@ -9,13 +10,16 @@ import type { DueToday } from '@/lib/actions/reports'
  *
  *   1º  vencimentos de hoje    — muda todo dia e exige ação hoje
  *   2º  lançar pagamento       — a ação mais frequente
- *   3º  demais atalhos         — consulta, não tarefa
  *
  * ⚠️ A ordem não é hierarquia de importância, é de **frequência de mudança**.
  * O resumo do mês é mais "interessante", e ficaria acima numa tela pensada
  * para impressionar. Ele é consultado uma vez por semana; os vencimentos, todo
  * dia — e empurrá-los para baixo faria o dono rolar a tela para fazer a única
  * coisa que o dia exige.
+ *
+ * ⚠️ Sem seção de "Atalhos". "Despesas" era o único item que sobrava aqui, e
+ * agora tem página própria na navegação persistente (`RoleNavigation.tsx`) —
+ * repeti-lo aqui também seria o mesmo link em dois lugares, não conveniência.
  */
 
 interface OwnerPanelProps {
@@ -26,7 +30,7 @@ interface OwnerPanelProps {
 export function OwnerPanel({ dues, referenceMonth }: OwnerPanelProps) {
   return (
     <div className="flex flex-col gap-section" data-testid="owner-panel">
-      <section className="flex flex-col gap-3" aria-labelledby="dues-heading">
+      <section className="flex flex-col gap-snug" aria-labelledby="dues-heading">
         <h2 id="dues-heading" className="text-section font-bold text-on-surface">
           Vencimentos de hoje
         </h2>
@@ -34,35 +38,23 @@ export function OwnerPanel({ dues, referenceMonth }: OwnerPanelProps) {
         <DueTodayList dues={dues} referenceMonth={referenceMonth} />
       </section>
 
-      <section className="flex flex-col gap-3" aria-labelledby="shortcuts-heading">
-        <h2 id="shortcuts-heading" className="text-section font-bold text-on-surface">
-          Atalhos
-        </h2>
-
-        {/*
-          Toque 1 dos três da US-14: sozinho, em largura total, com a variante
-          de destaque. O dono está em pé, com o pai do aluno esperando — este
-          botão não pode disputar atenção com "gerenciar acessos".
-        */}
-        <LinkButton href="/payments/new" variant="accent" fullWidth data-testid="owner-panel-payment-shortcut">
-          Lançar pagamento
-        </LinkButton>
-
-        <div className="flex flex-wrap gap-2">
-          {[
-            { href: '/reports', label: 'Relatórios', testId: 'owner-panel-reports-link' },
-            { href: '/expenses', label: 'Despesas', testId: 'owner-panel-expenses-link' },
-            { href: '/students', label: 'Alunos', testId: 'owner-panel-students-link' },
-            { href: '/classes', label: 'Turmas', testId: 'owner-panel-classes-link' },
-            { href: '/users', label: 'Acessos', testId: 'owner-panel-users-link' },
-            { href: '/branches', label: 'Unidades', testId: 'owner-panel-branches-link' },
-          ].map((item) => (
-            <LinkButton key={item.href} href={item.href} variant="ghost" data-testid={item.testId}>
-              {item.label}
-            </LinkButton>
-          ))}
-        </div>
-      </section>
+      {/*
+        Toque 1 dos três da US-14. Pílula flutuante com ícone "+", não um
+        `LinkButton` de largura total dentro do fluxo — é a ação mais
+        frequente da tela, e um FAB fica sempre alcançável pelo polegar sem
+        disputar espaço com o resto do painel. `bottom-24` no mobile limpa a
+        barra de atalhos do rodapé (`BottomNav`); no desktop, sem essa barra,
+        `lg:bottom-6` basta.
+      */}
+      <LinkButton
+        href="/payments/new"
+        variant="accent"
+        data-testid="owner-panel-payment-shortcut"
+        className="fixed right-4 bottom-24 z-10 shadow-raised lg:right-6 lg:bottom-6"
+      >
+        <Plus size={20} aria-hidden="true" />
+        Lançar pagamento
+      </LinkButton>
     </div>
   )
 }

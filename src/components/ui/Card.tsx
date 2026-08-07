@@ -55,7 +55,7 @@ export function Card({
         DENSITY_CLASSES[density],
         /* Linha densa a partir de md; abaixo disso o cartão empilhado
            permanece exatamente como está no celular. */
-        row ? 'md:flex-row md:items-center md:justify-between md:gap-4 md:py-2' : '',
+        row ? 'md:flex-row md:items-center md:justify-between md:gap-base md:py-2' : '',
         className,
       ].join(' ')}
     >
