@@ -1,19 +1,16 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
-import { MessageCircle } from 'lucide-react'
 
 import { Button } from '@/components/ui/Button'
 import { Alert } from '@/components/ui/Alert'
 import { Avatar } from '@/components/ui/Avatar'
 import { Card } from '@/components/ui/Card'
-import { LinkButton } from '@/components/ui/LinkButton'
-import { Modal } from '@/components/ui/Modal'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Money } from '@/components/ui/Money'
 import { StateIcon } from '@/components/ui/StatusIcon'
-import { billingLinkAction } from '@/lib/actions/billing'
+import { BillingReminderModal } from './BillingReminderModal'
+import { useBillingReminder } from './useBillingReminder'
 import type { DueToday } from '@/lib/actions/reports'
 
 /**
@@ -41,43 +38,9 @@ interface DueTodayListProps {
   readonly referenceMonth: string
 }
 
-interface Preview {
-  readonly url: string
-  readonly recipientName: string
-  readonly recipientKind: 'GUARDIAN' | 'STUDENT'
-  readonly message: string
-}
-
 export function DueTodayList({ dues, referenceMonth }: DueTodayListProps) {
   const router = useRouter()
-  const [preview, setPreview] = useState<Preview | null>(null)
-  const [error, setError] = useState<string | undefined>(undefined)
-  const [isPending, startTransition] = useTransition()
-
-  function requestLink(enrollmentId: string) {
-    setError(undefined)
-
-    startTransition(async () => {
-      const formData = new FormData()
-      formData.set('enrollmentId', enrollmentId)
-      formData.set('referenceMonth', referenceMonth)
-
-      const result = await billingLinkAction(formData)
-
-      if (!result.ok) {
-        setError(result.error)
-        return
-      }
-
-      if ('kind' in result.data) {
-        // Falta contato: leva à ficha em vez de travar (RN-152).
-        router.push(`/students/${result.data.studentId}`)
-        return
-      }
-
-      setPreview(result.data)
-    })
-  }
+  const { preview, error, isPending, requestLink, closePreview } = useBillingReminder()
 
   if (dues.length === 0) {
     return (
@@ -137,7 +100,7 @@ export function DueTodayList({ dues, referenceMonth }: DueTodayListProps) {
                   type="button"
                   variant="accent"
                   disabled={isPending}
-                  onClick={() => requestLink(due.enrollmentId)}
+                  onClick={() => requestLink(due.enrollmentId, referenceMonth)}
                   data-testid={`due-today-notify-${due.enrollmentId}`}
                 >
                   {isPending ? 'Preparando…' : 'Avisar'}
@@ -156,79 +119,7 @@ export function DueTodayList({ dues, referenceMonth }: DueTodayListProps) {
         ))}
       </ul>
 
-      {/*
-        A mensagem é exibida antes de abrir o WhatsApp.
-
-        Ela vai para a família em nome da escola: o dono precisa poder ler o que
-        vai enviar, ainda mais na primeira vez, quando o texto padrão nunca foi
-        conferido por ele.
-      */}
-      <Modal
-        open={preview !== null}
-        title="Enviar aviso"
-        onClose={() => setPreview(null)}
-        data-testid="due-today-preview-modal"
-      >
-        {preview !== null && (
-          <div className="flex flex-col gap-base">
-            <p className="text-sm text-on-surface-muted">
-              Para {preview.recipientKind === 'GUARDIAN' ? 'o responsável' : 'o aluno'}:{' '}
-              <strong className="text-on-surface">{preview.recipientName}</strong>
-            </p>
-
-            <p
-              className="whitespace-pre-wrap rounded-lg bg-surface-muted px-3 py-2 text-on-surface"
-              data-testid="due-today-preview-message"
-            >
-              {preview.message}
-            </p>
-
-            {/*
-              ⚠️ Não é 50/50. "Abrir WhatsApp" é a ação de verdade desta
-              tela — cresce (`flex-1`) e carrega o ícone; "Cancelar" só sai do
-              caminho, do tamanho do próprio texto.
-            */}
-            <div className="flex gap-tight">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setPreview(null)}
-                data-testid="due-today-preview-cancel"
-              >
-                Cancelar
-              </Button>
-
-              {/*
-                Abre o WhatsApp do dono. O envio é dele — o sistema não fala
-                com ninguém sozinho, e por isso o rótulo é "Abrir", não
-                "Enviar".
-
-                Continua sendo `<a>`, não botão: é navegação para fora da
-                aplicação, e o `LinkButton` dá a aparência sem trocar a
-                semântica. Antes era um `<a>` estilizado à mão ao lado de um
-                `<Button>` de verdade — dois componentes diferentes no mesmo
-                par de ações, com hover divergente entre si.
-
-                ⚠️ `MessageCircle`, não o logo do WhatsApp: lucide-react não
-                inclui ícones de marca, e reproduzir o glifo proprietário à
-                mão traria um problema de licenciamento que um ícone
-                genérico de mensagem não tem.
-              */}
-              <LinkButton
-                href={preview.url}
-                variant="accent"
-                external
-                fullWidth
-                className="flex-1"
-                data-testid="due-today-preview-open"
-              >
-                <MessageCircle size={18} aria-hidden="true" />
-                Abrir WhatsApp
-              </LinkButton>
-            </div>
-          </div>
-        )}
-      </Modal>
+      <BillingReminderModal preview={preview} onClose={closePreview} testIdBase="due-today-preview" />
     </div>
   )
 }

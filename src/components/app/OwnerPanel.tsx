@@ -1,7 +1,8 @@
 import { Plus } from 'lucide-react'
 import { LinkButton } from '@/components/ui/LinkButton'
 import { DueTodayList } from './DueTodayList'
-import type { DueToday } from '@/lib/actions/reports'
+import { OverdueList } from './OverdueList'
+import type { DelinquentEntry, DueToday } from '@/lib/actions/reports'
 
 /**
  * Painel do dono — US-19, decisão Q8=A.
@@ -9,7 +10,8 @@ import type { DueToday } from '@/lib/actions/reports'
  * A tela cresceu unidade a unidade, e esta é a forma final:
  *
  *   1º  vencimentos de hoje    — muda todo dia e exige ação hoje
- *   2º  lançar pagamento       — a ação mais frequente
+ *   2º  atrasados              — o que já devia ter sido resolvido e não foi
+ *   3º  lançar pagamento       — a ação mais frequente
  *
  * ⚠️ A ordem não é hierarquia de importância, é de **frequência de mudança**.
  * O resumo do mês é mais "interessante", e ficaria acima numa tela pensada
@@ -25,9 +27,10 @@ import type { DueToday } from '@/lib/actions/reports'
 interface OwnerPanelProps {
   readonly dues: readonly DueToday[]
   readonly referenceMonth: string
+  readonly overdue: readonly DelinquentEntry[]
 }
 
-export function OwnerPanel({ dues, referenceMonth }: OwnerPanelProps) {
+export function OwnerPanel({ dues, referenceMonth, overdue }: OwnerPanelProps) {
   return (
     <div className="flex flex-col gap-section" data-testid="owner-panel">
       <section className="flex flex-col gap-snug" aria-labelledby="dues-heading">
@@ -36,6 +39,14 @@ export function OwnerPanel({ dues, referenceMonth }: OwnerPanelProps) {
         </h2>
 
         <DueTodayList dues={dues} referenceMonth={referenceMonth} />
+      </section>
+
+      <section className="flex flex-col gap-snug" aria-labelledby="overdue-heading">
+        <h2 id="overdue-heading" className="text-section font-bold text-on-surface">
+          Atrasados
+        </h2>
+
+        <OverdueList overdue={overdue} />
       </section>
 
       {/*

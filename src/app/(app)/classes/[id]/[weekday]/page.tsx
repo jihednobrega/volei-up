@@ -3,6 +3,7 @@ import type { Weekday } from '@prisma/client'
 
 import { requireUser } from '@/lib/auth'
 import { readActiveBranchCookie } from '@/lib/actions/branches'
+import { isPreviewingAsTeacher } from '@/lib/actions/view-as'
 import { findStudentsInClassOnDay, teacherOwnsClass } from '@/lib/db/teacher'
 import { findClassById } from '@/lib/db/classes'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -52,6 +53,13 @@ export default async function AttendanceListPage({ params }: PageProps) {
   const branch = await readActiveBranchCookie()
   const { user, scope } = await requireUser(branch)
 
+  // Pré-visualização do dono (US-19) — o "Voltar" precisa seguir a CASCA de
+  // professor, não o papel real. Sem isto, o dono pré-visualizando cai na
+  // tela de turma do dono (com preço e matrícula) ao voltar — quebrando a
+  // ilusão que a prévia existe para mostrar. Ver `lib/actions/view-as.ts`.
+  const previewingAsTeacher = user.role === 'OWNER' && (await isPreviewingAsTeacher())
+  const displayRole = previewingAsTeacher ? 'TEACHER' : user.role
+
   // O dono também acessa a lista, pela tela da turma. O professor passa pela
   // verificação de propriedade; o dono, pelo escopo de filial.
   if (user.role === 'TEACHER') {
@@ -83,7 +91,7 @@ export default async function AttendanceListPage({ params }: PageProps) {
       <PageHeader
         data-testid="attendance-list"
         title={classDetail.name}
-        back={{ href: user.role === 'OWNER' ? `/classes/${classId}` : '/', label: 'Voltar' }}
+        back={{ href: displayRole === 'OWNER' ? `/classes/${classId}` : '/', label: 'Voltar' }}
         meta={
           <p className="text-on-surface-muted">
             {WEEKDAY_LABEL[weekday as Weekday]} · {classDetail.schedule}

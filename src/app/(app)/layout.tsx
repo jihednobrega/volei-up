@@ -2,6 +2,7 @@ import { requireUser } from '@/lib/auth'
 import { findBranchesOfUser } from '@/lib/db/branches'
 import { requiresBranchSelection } from '@/lib/domain/branch'
 import { readActiveBranchCookie } from '@/lib/actions/branches'
+import { isPreviewingAsTeacher } from '@/lib/actions/view-as'
 import { AppHeader } from '@/components/app/AppHeader'
 import { BottomNav } from '@/components/app/BottomNav'
 import { Sidebar } from '@/components/app/Sidebar'
@@ -20,12 +21,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const branches = await findBranchesOfUser(user.id)
 
+  // Pré-visualização do dono (US-19) — troca só a CASCA (menus, tela
+  // inicial). A autorização de cada ação continua lendo `user.role`, o papel
+  // real do banco, nunca este valor. Ver `lib/actions/view-as.ts`.
+  const previewingAsTeacher = user.role === 'OWNER' && (await isPreviewingAsTeacher())
+  const displayRole = previewingAsTeacher ? 'TEACHER' : user.role
+
   // O professor tem uma única rota alcançável ('/') — uma barra de atalhos
   // com um destino só não é atalho, é decoração. Some por papel, não por
   // espaço: se um dia o professor ganhar uma segunda rota, esta condição
   // volta a mostrar a barra para ele (junto com o botão de menu em
   // `AppHeader.tsx`, escondido pelo mesmo motivo).
-  const showBottomNav = user.role !== 'TEACHER'
+  const showBottomNav = displayRole !== 'TEACHER'
 
   return (
     // ⚠️ `h-dvh overflow-hidden`, não `min-h-dvh`: quem rola é só `<main>`
@@ -53,12 +60,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         `AppHeader.tsx`. `h-full` para preencher a altura toda da viewport,
         já que o container pai não rola mais.
       */}
-      <Sidebar role={user.role} />
+      <Sidebar role={displayRole} />
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <AppHeader
           userName={user.name}
-          role={user.role}
+          role={displayRole}
+          canPreviewAsTeacher={user.role === 'OWNER'}
+          previewingAsTeacher={previewingAsTeacher}
           branches={branches}
           activeBranchId={scope.active}
           // RN-47: com uma única filial, o seletor não é renderizado.
@@ -80,7 +89,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {children}
         </main>
 
-        {showBottomNav && <BottomNav role={user.role} />}
+        {showBottomNav && <BottomNav role={displayRole} />}
       </div>
     </div>
   )

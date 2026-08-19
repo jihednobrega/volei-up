@@ -90,11 +90,13 @@ async function main() {
   const enrollments = await seedEnrollments(branch.id, classes, students)
   await seedPayments(branch.id, enrollments)
   await seedExpenses(branch.id)
+  await seedClientDemoOwner(branch.id)
 
   console.log('')
   console.log('✓ Massa de demonstração criada.')
   console.log('')
   console.log('  Professor: professor@escolaup.local / TrocarNoPrimeiroAcesso1')
+  console.log('  Cliente:   admin@voleiup.com / voleiup123')
   console.log('')
   console.log('  O que conferir na apresentação:')
   console.log('   • Tela inicial do dono — vencimentos DE HOJE, com e sem telefone')
@@ -124,6 +126,29 @@ async function seedTeacher(branchId: string) {
       passwordHash: await hash('TrocarNoPrimeiroAcesso1'),
       role: 'TEACHER',
       mustChangePassword: true,
+      branches: { create: { branchId } },
+    },
+  })
+}
+
+/**
+ * Acesso do cliente para validação — credenciais fixas, sem exigir troca de
+ * senha no primeiro login. Diferente do dono da semente de instalação
+ * (`seed.ts`), este usuário existe só para visualização da demonstração.
+ */
+async function seedClientDemoOwner(branchId: string) {
+  const { hash } = await import('@node-rs/argon2')
+
+  const existing = await prisma.user.findUnique({ where: { email: 'admin@voleiup.com' } })
+  if (existing !== null) return existing
+
+  return prisma.user.create({
+    data: {
+      name: 'Cliente (demonstração)',
+      email: 'admin@voleiup.com',
+      passwordHash: await hash('voleiup123'),
+      role: 'OWNER',
+      mustChangePassword: false,
       branches: { create: { branchId } },
     },
   })

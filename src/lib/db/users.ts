@@ -86,6 +86,23 @@ export function countActiveOwners(): Promise<number> {
 }
 
 /**
+ * Um professor ativo vinculado à filial, para o modo "ver como professor" do
+ * dono (US-19). Sem isto, a pré-visualização mostraria sempre a agenda vazia
+ * do próprio dono — ele nunca é professor de turma alguma.
+ *
+ * Não é dado sensível: só o identificador, que alimenta consultas já
+ * restritas em `lib/db/teacher`. Por isso não vive naquele módulo.
+ */
+export async function findTeacherIdInBranch(branchId: string): Promise<string | null> {
+  const link = await prisma.userBranch.findFirst({
+    where: { branchId, user: { role: 'TEACHER', active: true } },
+    orderBy: { user: { name: 'asc' } },
+    select: { userId: true },
+  })
+  return link?.userId ?? null
+}
+
+/**
  * Cria usuário e seus vínculos de filial na mesma transação.
  *
  * A RN-50 exige ao menos um vínculo. Criar o usuário e vincular em operações

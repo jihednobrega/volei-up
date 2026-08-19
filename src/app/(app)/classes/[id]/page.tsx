@@ -3,6 +3,7 @@ import type { Weekday } from '@prisma/client'
 
 import { requireUser } from '@/lib/auth'
 import { readActiveBranchCookie } from '@/lib/actions/branches'
+import { isPreviewingAsTeacher } from '@/lib/actions/view-as'
 import { findClassById } from '@/lib/db/classes'
 import { findEnrollmentsOfClass } from '@/lib/db/enrollments'
 import {
@@ -10,6 +11,7 @@ import {
   findTeacherClassById,
   type TeacherStudentView,
 } from '@/lib/db/teacher'
+import { findTeacherIdInBranch } from '@/lib/db/users'
 import { mergeRosterByDay } from '@/lib/domain/teacher-roster'
 import { ClassDetailView } from '@/components/app/ClassDetailView'
 import { TeacherClassRosterView } from '@/components/app/TeacherClassRosterView'
@@ -48,8 +50,21 @@ export default async function ClassDetailPage({ params }: PageProps) {
   const branch = await readActiveBranchCookie()
   const { user, scope } = await requireUser(branch)
 
-  if (user.role === 'TEACHER') {
-    const classDetail = await findTeacherClassById(user.id, scope.active, id)
+  // Pré-visualização do dono (US-19) — decide QUAL TELA renderizar aqui do
+  // mesmo jeito que a home decide entre `OwnerPanel` e `TeacherPanel`. Sem
+  // isto, o dono pré-visualizando caía sempre no ramo de baixo (seu papel
+  // real é OWNER) e via preço e matrícula — o oposto do que a prévia existe
+  // para mostrar.
+  const previewingAsTeacher = user.role === 'OWNER' && (await isPreviewingAsTeacher())
+
+  if (user.role === 'TEACHER' || previewingAsTeacher) {
+    // O dono pré-visualizando não é professor de turma alguma — ver o mesmo
+    // raciocínio em `app/page.tsx`.
+    const teacherId = previewingAsTeacher
+      ? ((await findTeacherIdInBranch(scope.active)) ?? user.id)
+      : user.id
+
+    const classDetail = await findTeacherClassById(teacherId, scope.active, id)
     if (classDetail === null) notFound()
 
     // Um `findMany` por dia de treino, em paralelo — a turma tem poucos dias
@@ -60,7 +75,7 @@ export default async function ClassDetailPage({ params }: PageProps) {
       classDetail.days.map(
         async (day): Promise<readonly [Weekday, readonly TeacherStudentView[]]> => [
           day,
-          await findStudentsInClassOnDay(user.id, scope.active, id, day, reference),
+          await findStudentsInClassOnDay(teacherId, scope.active, id, day, reference),
         ],
       ),
     )

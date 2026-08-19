@@ -1,7 +1,9 @@
 import { requireUser } from '@/lib/auth'
 import { readActiveBranchCookie } from '@/lib/actions/branches'
-import { duesTodayAction } from '@/lib/actions/reports'
+import { delinquencyAction, duesTodayAction } from '@/lib/actions/reports'
+import { isPreviewingAsTeacher } from '@/lib/actions/view-as'
 import { findAllTeacherClasses, findTeacherClassesOnDay } from '@/lib/db/teacher'
+import { findTeacherIdInBranch } from '@/lib/db/users'
 import { todayInSchoolTimezone, weekdayOf } from '@/lib/domain/calendar'
 import { WEEKDAY_LABEL, weekdayToSlug } from '@/lib/weekday-labels'
 import { OwnerPanel } from '@/components/app/OwnerPanel'
@@ -25,14 +27,23 @@ export default async function HomePage() {
   const chosenBranch = await readActiveBranchCookie()
   const { user, scope } = await requireUser(chosenBranch)
 
-  if (user.role === 'OWNER') {
+  // Pré-visualização do dono (US-19) — ver `lib/actions/view-as.ts`. Só
+  // decide QUAL PAINEL renderizar; a autorização segue vindo de `user.role`.
+  const previewingAsTeacher = user.role === 'OWNER' && (await isPreviewingAsTeacher())
+
+  if (user.role === 'OWNER' && !previewingAsTeacher) {
     // INV-05: "hoje" é resolvido no fuso da escola, não no do servidor —
     // senão um vencimento de hoje some da lista à noite, quando o dia UTC já
     // virou amanhã mas ainda é hoje em Brasília.
     const today = todayInSchoolTimezone()
 
     // U4 — os vencimentos do dia passam a ser a primeira coisa da tela.
-    const dues = await duesTodayAction(today)
+    // Atrasados reaproveita a mesma consulta de inadimplência de Relatórios
+    // (US-18) — o que já venceu antes de hoje e segue sem pagamento.
+    const [dues, overdue] = await Promise.all([
+      duesTodayAction(today),
+      delinquencyAction(today),
+    ])
 
     return (
       <div className="flex flex-col gap-loose">
@@ -41,6 +52,7 @@ export default async function HomePage() {
         <OwnerPanel
           dues={dues.ok ? dues.data : []}
           referenceMonth={toMonthInput(today)}
+          overdue={overdue.ok ? overdue.data : []}
         />
       </div>
     )
@@ -50,9 +62,17 @@ export default async function HomePage() {
   // Sem isso, o professor às 22h de terça veria a lista de quarta.
   const today = weekdayOf(new Date())
 
+  // O dono pré-visualizando não é professor de turma alguma — buscar pelo
+  // próprio id sempre voltaria vazio. A prévia usa um professor de verdade
+  // da filial ativa, só para preencher a tela; se não houver nenhum, o
+  // painel aparece vazio normalmente (mesmo caso de um professor sem turma).
+  const teacherId = previewingAsTeacher
+    ? ((await findTeacherIdInBranch(scope.active)) ?? user.id)
+    : user.id
+
   const [classes, allClasses] = await Promise.all([
-    findTeacherClassesOnDay(user.id, scope.active, today),
-    findAllTeacherClasses(user.id, scope.active),
+    findTeacherClassesOnDay(teacherId, scope.active, today),
+    findAllTeacherClasses(teacherId, scope.active),
   ])
 
   return (

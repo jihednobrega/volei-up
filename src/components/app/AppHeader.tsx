@@ -3,6 +3,7 @@ import Image from 'next/image'
 import { BranchSelector } from './BranchSelector'
 import { MobileNavMenu } from './MobileNavMenu'
 import { UserMenu } from './UserMenu'
+import { ViewAsSwitch } from './ViewAsSwitch'
 
 const ROLE_LABEL: Record<Role, string> = {
   OWNER: 'Administrador',
@@ -18,7 +19,11 @@ const ROLE_LABEL: Record<Role, string> = {
 
 interface AppHeaderProps {
   readonly userName: string
+  /** Papel de EXIBIÇÃO — já considera a pré-visualização (US-19). */
   readonly role: Role
+  /** Só o dono tem tela alternativa para pré-visualizar. */
+  readonly canPreviewAsTeacher: boolean
+  readonly previewingAsTeacher: boolean
   readonly branches: readonly { id: string; name: string }[]
   readonly activeBranchId: string
   /** Decidido no servidor por `requiresBranchSelection` (RN-47). */
@@ -28,6 +33,8 @@ interface AppHeaderProps {
 export function AppHeader({
   userName,
   role,
+  canPreviewAsTeacher,
+  previewingAsTeacher,
   branches,
   activeBranchId,
   showBranchSelector,
@@ -84,9 +91,14 @@ export function AppHeader({
             parada de Tab de quem usa teclado é a navegação, não um controle
             secundário.
           */}
-          {showBranchSelector && (
+          {(showBranchSelector || canPreviewAsTeacher) && (
             <div className="flex items-center gap-snug">
-              <BranchSelector branches={branches} activeBranchId={activeBranchId} />
+              {showBranchSelector && (
+                <BranchSelector branches={branches} activeBranchId={activeBranchId} />
+              )}
+              {canPreviewAsTeacher && (
+                <ViewAsSwitch previewingAsTeacher={previewingAsTeacher} variant="inverse" />
+              )}
             </div>
           )}
         </div>
@@ -97,15 +109,18 @@ export function AppHeader({
         className="hidden shrink-0 items-center justify-between gap-snug border-b border-border bg-surface px-8 py-3 lg:flex"
         data-testid="app-topbar"
       >
-        {showBranchSelector ? (
-          <BranchSelector
-            branches={branches}
-            activeBranchId={activeBranchId}
-            data-testid="desktop-branch-selector-select"
-          />
-        ) : (
-          <span />
-        )}
+        <div className="flex items-center gap-snug">
+          {showBranchSelector && (
+            <BranchSelector
+              branches={branches}
+              activeBranchId={activeBranchId}
+              data-testid="desktop-branch-selector-select"
+            />
+          )}
+          {canPreviewAsTeacher && (
+            <ViewAsSwitch previewingAsTeacher={previewingAsTeacher} />
+          )}
+        </div>
 
         <UserMenu
           userName={userName}
